@@ -895,7 +895,9 @@ export default function ChatView({ onBack }: Props) {
       onTouchEnd={onSwipeEnd}
       onTouchCancel={onSwipeEnd}
     >
-      
+      {/* Wallpaper fills the whole chat, behind the glass header and message bar. */}
+      {wallpaper && <img src={wallpaper} alt="" className={styles.wallpaper} onError={repairWallpaper} />}
+
       {/* ── Call Overlay ── */}
       {call.phase !== "idle" && (() => {
         const isVideo = call.callType === "video";
@@ -1024,6 +1026,7 @@ export default function ChatView({ onBack }: Props) {
           </svg>
         </button>
 
+        <div className={styles.titlePill}>
         <button
           className={styles.avatarWrap}
           style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}
@@ -1053,6 +1056,7 @@ export default function ChatView({ onBack }: Props) {
           <p className={styles.chatStatus} style={{ color: partnerOnline ? '#22c55e' : '#ef4444' }}>
             {partnerOnline ? "Online" : couple?.status === "pending" ? "Waiting to join" : "Offline"}
           </p>
+        </div>
         </div>
 
         <div className={styles.headerActions}>
@@ -1251,7 +1255,6 @@ export default function ChatView({ onBack }: Props) {
 
       {/* Messages */}
       <div className={styles.chatBody}>
-      {wallpaper && <img src={wallpaper} alt="" className={styles.wallpaper} onError={repairWallpaper} />}
       <div 
         ref={messagesRef}
         className={styles.messages}

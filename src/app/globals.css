@@ -23,6 +23,10 @@
   /* "Ink": outlines and black buttons in the cartoon style; flips in dark mode */
   --ink: #1a1a1a;
   --on-ink: #ffffff;
+  /* Frosted glass for floating bars over the chat wallpaper */
+  --glass-bg: rgba(255, 255, 255, 0.66);
+  --glass-border: rgba(255, 255, 255, 0.75);
+  --glass-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
   --bg-header: rgba(255, 255, 255, 0.94);
   --bubble-in: #ffffff;
   color-scheme: light;
@@ -85,6 +89,9 @@
   --pink-tint-strong: rgba(255, 64, 129, 0.3);
   --ink: #f2f2f2;
   --on-ink: #111111;
+  --glass-bg: rgba(28, 28, 30, 0.58);
+  --glass-border: rgba(255, 255, 255, 0.12);
+  --glass-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
 }
 
 *, *::before, *::after {
