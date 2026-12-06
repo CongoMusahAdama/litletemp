@@ -586,8 +586,112 @@ function TeamPicker({ current, onClose, onPicked }: { current?: string; onClose:
   );
 }
 
-type LineupPlayer = { name: string; short: string; number: string; position: string; starter: boolean; subbedIn: boolean; subbedOut: boolean };
-type LineupTeam = { homeAway: string; name: string; short: string; logo: string; formation: string; starters: LineupPlayer[]; bench: LineupPlayer[] };
+type LineupPlayer = {
+  name: string; short: string; number: string; position: string; starter: boolean;
+  subbedIn: boolean; subbedOut: boolean; subMinute?: string; yellow?: boolean; red?: boolean; goals?: number; ownGoals?: number;
+};
+type LineupTeam = { homeAway: string; name: string; short: string; logo: string; formation: string; color?: string; altColor?: string; starters: LineupPlayer[]; bench: LineupPlayer[] };
+
+// How far up the pitch a position sits (keeper 0 … striker 4). ESPN's labels
+// depend on the formation, so rows are then filled using the formation numbers.
+function depthOf(position: string) {
+  const p = position.toUpperCase();
+  if (p === "G" || p === "GK") return 0;
+  if (/^(CD|D|RB|LB|RWB|LWB|SW|CB)/.test(p)) return 1;
+  if (/^(DM|CDM)/.test(p)) return 1.8;
+  if (/^(AM|CAM)/.test(p)) return 3;
+  if (/^(F|CF|ST|LF|RF|LW|RW|S)/.test(p)) return 4;
+  return 2; // CM, LM, RM, M…
+}
+// Left to right from the team's own point of view: wide left (LB, LM, LW) 0,
+// inside left (CD-L, CM-L, AM-L) 1, centre 2, inside right 3, wide right 4.
+function sideOf(position: string) {
+  const p = position.toUpperCase();
+  if (/^L/.test(p)) return 0;
+  if (/-L$/.test(p)) return 1;
+  if (/-R$/.test(p)) return 3;
+  if (/^R/.test(p)) return 4;
+  return 2;
+}
+
+/** Keeper first, then rows from defence to attack; each row left → right. */
+function formationRows(team: LineupTeam): LineupPlayer[][] {
+  const ordered = [...team.starters].sort((a, b) => depthOf(a.position) - depthOf(b.position));
+  const keeper = ordered.shift();
+  const counts = team.formation.split("-").map((n) => Number(n)).filter((n) => n > 0);
+  let rows: LineupPlayer[][] = [];
+  if (counts.length && counts.reduce((a, b) => a + b, 0) === ordered.length) {
+    let at = 0;
+    rows = counts.map((count) => { const row = ordered.slice(at, at + count); at += count; return row; });
+  } else {
+    // No usable formation: group by depth instead.
+    const groups = new Map<number, LineupPlayer[]>();
+    ordered.forEach((p) => { const d = Math.round(depthOf(p.position)); groups.set(d, [...(groups.get(d) || []), p]); });
+    rows = [...groups.keys()].sort().map((k) => groups.get(k) || []);
+  }
+  rows = rows.map((row) => [...row].sort((a, b) => sideOf(a.position) - sideOf(b.position)));
+  return keeper ? [[keeper], ...rows] : rows;
+}
+
+function readableOn(hex = "#888888") {
+  const v = hex.replace("#", "");
+  const n = parseInt(v.length === 3 ? v.split("").map((c) => c + c).join("") : v, 16);
+  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  return (0.299 * r + 0.587 * g + 0.114 * b) > 160 ? "#111111" : "#ffffff";
+}
+
+function surname(player: LineupPlayer) {
+  const short = player.short || player.name;
+  return short.includes(". ") ? short.slice(short.indexOf(". ") + 2) : short;
+}
+
+function PitchPlayer({ player, color, altColor }: { player: LineupPlayer; color: string; altColor: string }) {
+  return (
+    <div className={styles.pp}>
+      <div className={styles.ppShirt} style={{ background: color, color: readableOn(color), borderColor: altColor }}>
+        {player.number || "–"}
+        {(player.red || player.yellow) && <i className={`${styles.ppCard} ${player.red ? styles.ppRed : ""}`} aria-label={player.red ? "Red card" : "Yellow card"} />}
+        {player.subbedOut && (
+          <em className={styles.ppSub} aria-label={`Subbed off ${player.subMinute || ""}`}>
+            {player.subMinute ? player.subMinute.replace(/'.*$/, "") : ""}
+            <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M8 5H2M4.5 2.5L2 5l2.5 2.5" /></svg>
+          </em>
+        )}
+        {!!player.goals && <b className={styles.ppGoal} aria-label={`${player.goals} goal${player.goals > 1 ? "s" : ""}`}>⚽{player.goals > 1 ? player.goals : ""}</b>}
+      </div>
+      <span className={styles.ppName}>{surname(player)}</span>
+    </div>
+  );
+}
+
+// Both teams on one pitch: home in the top half (keeper at the top), away in
+// the bottom half (keeper at the bottom), attackers meeting in the middle.
+function Pitch({ home, away }: { home: LineupTeam; away: LineupTeam }) {
+  const half = (team: LineupTeam, top: boolean) => {
+    const rows = formationRows(team);
+    // Top team attacks downward, so its left is the screen's right.
+    const shown = (top ? rows : [...rows].reverse()).map((row) => (top ? [...row].reverse() : row));
+    const color = team.color || "#888888";
+    const alt = team.altColor || "#ffffff";
+    return (
+      <div className={`${styles.half} ${top ? styles.halfTop : styles.halfBottom}`}>
+        {shown.map((row, index) => (
+          <div key={index} className={styles.pitchRow}>
+            {row.map((player) => <PitchPlayer key={`${player.number}-${player.name}`} player={player} color={color} altColor={alt} />)}
+          </div>
+        ))}
+      </div>
+    );
+  };
+  return (
+    <div className={styles.pitch}>
+      <span className={styles.boxTop} /><span className={styles.boxBottom} />
+      <span className={styles.halfway} /><span className={styles.circle} />
+      {half(home, true)}
+      {half(away, false)}
+    </div>
+  );
+}
 
 // Starting XI and bench for both teams. Teams announce them about an hour before kickoff.
 function LineupsSheet({ match, onClose }: { match: Match; onClose: () => void }) {
@@ -601,23 +705,13 @@ function LineupsSheet({ match, onClose }: { match: Match; onClose: () => void })
       .then((value) => { if (alive) { setData(value); setFailed(false); } })
       .catch(() => { if (alive) setFailed(true); });
     void load();
-    // Keep it fresh while the match is close or live (subs, late announcements).
+    // Keep it fresh while the match is close or live (subs, cards, late announcements).
     const timer = window.setInterval(load, 60 * 1000);
     return () => { alive = false; window.clearInterval(timer); };
   }, [match.league, match.id]);
 
-  const team = data?.teams[side];
-  const row = (player: LineupPlayer) => (
-    <li key={`${player.number}-${player.name}`} className={styles.lineupRow}>
-      <span className={styles.lineupNum}>{player.number || "–"}</span>
-      <span className={styles.lineupName}>
-        {player.name}
-        {player.subbedOut && <em className={styles.subOut} aria-label="Subbed off">▼</em>}
-        {player.subbedIn && <em className={styles.subIn} aria-label="Came on">▲</em>}
-      </span>
-      <span className={styles.lineupPos}>{player.position}</span>
-    </li>
-  );
+  const [home, away] = data?.teams || [];
+  const benchTeam = data?.teams[side];
 
   return (
     <div className={styles.scrim} onClick={onClose}>
@@ -635,8 +729,21 @@ function LineupsSheet({ match, onClose }: { match: Match; onClose: () => void })
           </div>
         )}
 
-        {data?.announced && team && (
+        {data?.announced && home && away && (
           <>
+            <div className={styles.pitchTeam}>
+              <Crest src={home.logo} name={home.name} size={22} />
+              <strong>{home.name}</strong>
+              {home.formation && <span>{home.formation}</span>}
+            </div>
+            <Pitch home={home} away={away} />
+            <div className={styles.pitchTeam}>
+              <Crest src={away.logo} name={away.name} size={22} />
+              <strong>{away.name}</strong>
+              {away.formation && <span>{away.formation}</span>}
+            </div>
+
+            <h3 className={styles.lineupHead}>Substitutes</h3>
             <div className={styles.lineupTabs}>
               {data.teams.map((item, index) => (
                 <button key={item.name} type="button" className={index === side ? styles.lineupTabOn : ""} onClick={() => setSide(index)}>
@@ -645,14 +752,21 @@ function LineupsSheet({ match, onClose }: { match: Match; onClose: () => void })
                 </button>
               ))}
             </div>
-            {team.formation && <p className={styles.formation}>Formation <b>{team.formation}</b></p>}
-            <h3 className={styles.lineupHead}>Starting XI</h3>
-            <ul className={styles.lineupList}>{team.starters.map(row)}</ul>
-            {team.bench.length > 0 && (
-              <>
-                <h3 className={styles.lineupHead}>Substitutes</h3>
-                <ul className={styles.lineupList}>{team.bench.map(row)}</ul>
-              </>
+            {benchTeam && benchTeam.bench.length > 0 && (
+              <ul className={styles.lineupList}>
+                {benchTeam.bench.map((player) => (
+                  <li key={`${player.number}-${player.name}`} className={styles.lineupRow}>
+                    <span className={styles.lineupNum} style={{ background: benchTeam.color, color: readableOn(benchTeam.color) }}>{player.number || "–"}</span>
+                    <span className={styles.lineupName}>
+                      {player.name}
+                      {player.subbedIn && <em className={styles.subIn}>▲ {player.subMinute}</em>}
+                      {player.yellow && <em className={styles.benchCard} aria-label="Yellow card" />}
+                      {!!player.goals && <em className={styles.benchGoal}>⚽</em>}
+                    </span>
+                    <span className={styles.lineupPos}>{player.position}</span>
+                  </li>
+                ))}
+              </ul>
             )}
           </>
         )}

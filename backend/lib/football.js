@@ -152,22 +152,35 @@ async function getLineups(league, matchId) {
   return cached(`lineups:${league}:${matchId}`, 2 * 60 * 1000, async () => {
     const data = await getJson(`${BASE}/${league}/summary?event=${encodeURIComponent(matchId)}`);
     const teams = (data.rosters || []).map((side) => {
-      const players = (side.roster || []).map((p) => ({
-        name: p.athlete?.displayName || '',
-        short: p.athlete?.shortName || p.athlete?.displayName || '',
-        number: p.jersey || '',
-        position: p.position?.abbreviation || '',
-        starter: Boolean(p.starter),
-        subbedIn: Boolean(p.subbedIn),
-        subbedOut: Boolean(p.subbedOut),
-        place: Number(p.formationPlace) || 99,
-      }));
+      const players = (side.roster || []).map((p) => {
+        const plays = p.plays || [];
+        const subPlay = plays.find((play) => play.substitution);
+        const minute = (play) => (play?.clock?.displayValue || '').replace(/\s/g, '');
+        return {
+          name: p.athlete?.displayName || '',
+          short: p.athlete?.shortName || p.athlete?.displayName || '',
+          number: p.jersey || '',
+          position: p.position?.abbreviation || '',
+          starter: Boolean(p.starter),
+          subbedIn: Boolean(p.subbedIn),
+          subbedOut: Boolean(p.subbedOut),
+          subMinute: subPlay ? minute(subPlay) : '',
+          yellow: plays.some((play) => play.yellowCard),
+          red: plays.some((play) => play.redCard),
+          goals: plays.filter((play) => play.scoringPlay && !play.ownGoal).length,
+          ownGoals: plays.filter((play) => play.ownGoal).length,
+          place: Number(p.formationPlace) || 99,
+        };
+      });
       return {
         homeAway: side.homeAway || '',
         name: side.team?.displayName || '',
         short: side.team?.shortDisplayName || side.team?.abbreviation || '',
         logo: smallLogo(side.team?.logo || side.team?.logos?.[0]?.href),
         formation: side.formation || '',
+        // Kit colour for the shirts on the pitch (this match's kit, else the club colour).
+        color: `#${side.uniform?.color || side.team?.color || '888888'}`,
+        altColor: `#${side.uniform?.alternateColor || side.team?.alternateColor || 'ffffff'}`,
         starters: players.filter((p) => p.starter).sort((a, b) => a.place - b.place),
         bench: players.filter((p) => !p.starter),
       };
