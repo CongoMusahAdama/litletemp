@@ -24,21 +24,30 @@ export function ChatTools({
   onWallpaper: () => void;
 }) {
   if (view === "menu") {
-    const item = (icon: string, title: string, sub: string, onClick: () => void) => (
+    const icons: Record<string, React.ReactNode> = {
+      search: <><circle cx="11" cy="11" r="7" /><line x1="20" y1="20" x2="16.2" y2="16.2" /></>,
+      media: <><rect x="3" y="3" width="18" height="18" rx="4" /><circle cx="9" cy="9" r="1.6" /><path d="M21 15l-5-5L5 21" /></>,
+      schedule: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
+      wallpaper: <><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.9 1.2-1.8-.4-.9.3-1.8 1.2-1.8H17a4 4 0 0 0 4-4c0-5-4-8.4-9-8.4z" /><circle cx="7.5" cy="11" r="1" /><circle cx="10" cy="7.5" r="1" /><circle cx="14.5" cy="7.5" r="1" /></>,
+    };
+    const item = (icon: string, title: string, onClick: () => void) => (
       <button type="button" className={styles.menuItem} onClick={onClick}>
-        <span className={styles.menuIcon} aria-hidden="true">{icon}</span>
-        <span className={styles.menuText}><strong>{title}</strong><small>{sub}</small></span>
-        <span className={styles.chev} aria-hidden="true">›</span>
+        <svg className={styles.menuIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          {icons[icon]}
+        </svg>
+        <span className={styles.menuTitle}>{title}</span>
       </button>
     );
     return (
       <div className={styles.scrim} onClick={onClose}>
         <div className={styles.sheet} onClick={(event) => event.stopPropagation()}>
-          <div className={styles.grip} />
-          {item("🔍", "Search messages", "Find anything you've said", () => setView("search"))}
-          {item("🖼️", "Shared media", "Photos, videos and voice notes", () => setView("media"))}
-          {item("⏰", "Scheduled messages", `Write now, send to ${partnerName} later`, () => setView("schedule"))}
-          {item("🎨", "Change wallpaper", "Pick a photo for this chat", () => { onClose(); onWallpaper(); })}
+          <div className={styles.group}>
+            {item("search", "Search", () => setView("search"))}
+            {item("media", "Media", () => setView("media"))}
+            {item("schedule", "Schedule a message", () => setView("schedule"))}
+            {item("wallpaper", "Wallpaper", () => { onClose(); onWallpaper(); })}
+          </div>
+          <button type="button" className={styles.cancel} onClick={onClose}>Cancel</button>
         </div>
       </div>
     );

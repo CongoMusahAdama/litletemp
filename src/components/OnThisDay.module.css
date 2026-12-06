@@ -157,3 +157,20 @@
   font-weight: 700;
   cursor: pointer;
 }
+
+/* Photos show whole (screenshots, wide pictures), on a blurred copy of themselves */
+.coverBlur { object-fit: cover; filter: blur(14px) brightness(0.85); transform: scale(1.15); }
+.coverWhole { object-fit: contain; padding-bottom: 26px; }
+.kindBadge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+  font-size: 13px;
+}

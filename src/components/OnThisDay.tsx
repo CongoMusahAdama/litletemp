@@ -51,12 +51,17 @@ export default function OnThisDay() {
           {memories.map((memory) => (
             <button key={memory.id} type="button" className={styles.card} onClick={() => setOpen(memory)}>
               {showImage(memory) ? (
-                <img
-                  src={memory.mediaUrl}
-                  alt=""
-                  className={styles.cover}
-                  onError={() => setBroken((ids) => [...ids, memory.id])}
-                />
+                <>
+                  {/* Blurred copy fills the card; the whole photo sits on top, uncropped. */}
+                  <img src={memory.mediaUrl} alt="" aria-hidden="true" className={`${styles.cover} ${styles.coverBlur}`} />
+                  <img
+                    src={memory.mediaUrl}
+                    alt=""
+                    className={`${styles.cover} ${styles.coverWhole}`}
+                    onError={() => setBroken((ids) => [...ids, memory.id])}
+                  />
+                  <span className={styles.kindBadge} aria-hidden="true">{KIND_ICON[memory.kind]}</span>
+                </>
               ) : (
                 <div className={`${styles.cover} ${styles.coverText}`}>
                   <span>{KIND_ICON[memory.kind]}</span>
