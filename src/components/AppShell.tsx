@@ -59,10 +59,18 @@ export default function AppShell() {
     if (!vv) return;
     const root = document.documentElement;
     let frame = 0;
+    // A text field has focus = the on-screen keyboard is up. (Comparing heights
+    // is unreliable: in the iPhone home-screen app both heights shrink together.)
+    const typing = () => {
+      const el = document.activeElement as HTMLElement | null;
+      if (!el) return false;
+      if (el.tagName === "TEXTAREA" || el.isContentEditable) return true;
+      return el.tagName === "INPUT" && !["button", "checkbox", "radio", "range", "file", "submit", "color"].includes((el as HTMLInputElement).type);
+    };
     const update = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        const keyboardOpen = window.innerHeight - vv.height > 120;
+        const keyboardOpen = typing() || window.innerHeight - vv.height > 120;
         root.style.setProperty("--app-height", `${Math.round(vv.height)}px`);
         root.style.setProperty("--app-top", `${Math.round(vv.offsetTop)}px`);
         root.dataset.keyboard = keyboardOpen ? "open" : "closed";
@@ -71,10 +79,14 @@ export default function AppShell() {
     update();
     vv.addEventListener("resize", update);
     vv.addEventListener("scroll", update);
+    document.addEventListener("focusin", update);
+    document.addEventListener("focusout", update);
     return () => {
       cancelAnimationFrame(frame);
       vv.removeEventListener("resize", update);
       vv.removeEventListener("scroll", update);
+      document.removeEventListener("focusin", update);
+      document.removeEventListener("focusout", update);
       root.style.removeProperty("--app-height");
       root.style.removeProperty("--app-top");
       delete root.dataset.keyboard;
