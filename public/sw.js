@@ -42,3 +42,21 @@ self.addEventListener("message", (event) => {
     event.waitUntil(navigator.clearAppBadge());
   }
 });
+
+// Take over straight away after an update.
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
+
+// Network first, always (chat must be live). If the phone is offline when the
+// app is opened, show a friendly page instead of the browser's error.
+const OFFLINE_PAGE = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Little Temptation</title></head>
+<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#FFE4F1;color:#1a1a1a;font-family:system-ui,sans-serif;text-align:center;padding:24px">
+<div><div style="font-size:56px">💗</div><h1 style="margin:8px 0">You're offline</h1><p>Your messages are safe. Connect to the internet and try again.</p>
+<button onclick="location.reload()" style="border:0;border-radius:999px;padding:12px 20px;background:#1a1a1a;color:#fff;font:inherit">Try again</button></div></body></html>`;
+
+self.addEventListener("fetch", (event) => {
+  if (event.request.mode !== "navigate") return;
+  event.respondWith(
+    fetch(event.request).catch(() => new Response(OFFLINE_PAGE, { headers: { "Content-Type": "text/html; charset=utf-8" } })),
+  );
+});

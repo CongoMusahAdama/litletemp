@@ -5,12 +5,19 @@ import SplashScreen from "@/components/SplashScreen";
 import LoginScreen from "@/components/LoginScreen";
 import AppShell from "@/components/AppShell";
 import { useSession } from "@/context/SessionContext";
+import { registerAppWorker } from "@/lib/badge";
 
 type Screen = "splash" | "login" | "app";
 
 export default function Home() {
   const { user, ready, offline, refresh } = useSession();
   const [screen, setScreen] = useState<Screen>("splash");
+
+  // Register the service worker for everyone (not only after sign-in), so the
+  // installed app / APK can show notifications and open when offline.
+  useEffect(() => {
+    registerAppWorker().catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     if (!ready || screen === "splash") return;

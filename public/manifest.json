@@ -8,6 +8,11 @@
   "background_color": "#ffffff",
   "theme_color": "#FF4081",
   "orientation": "portrait",
+  "scope": "/",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": ["social", "lifestyle", "entertainment"],
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "/app-icon-192.png",
