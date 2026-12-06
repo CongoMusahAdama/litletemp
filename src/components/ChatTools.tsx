@@ -3,7 +3,7 @@
 // Chat extras opened from the ⋯ button: search, shared media, scheduled messages.
 import { useEffect, useRef, useState } from "react";
 import styles from "./ChatTools.module.css";
-import { api, mediaUrl } from "@/lib/api";
+import { api, mediaUrl, thumbUrl } from "@/lib/api";
 import { clockTime, dayLabel } from "@/lib/chatDates";
 import VoicePlayer from "./VoicePlayer";
 import wallStyles from "./Wallpapers.module.css";
@@ -185,7 +185,7 @@ function MediaView({ onOpen }: { onOpen: (url: string, kind: "image" | "video") 
               <button key={item.id} type="button" className={styles.cell} onClick={() => onOpen(url, item.type === "video" ? "video" : "image")}>
                 {item.type === "video"
                   ? <><video src={url} muted playsInline preload="metadata" /><span className={styles.play}>▶</span></>
-                  : <img src={url} alt="" loading="lazy" decoding="async" />}
+                  : <img src={thumbUrl(url, 384)} alt="" loading="lazy" decoding="async" onError={(event) => { if (event.currentTarget.src !== url) event.currentTarget.src = url; }} />}
               </button>
             );
           })}

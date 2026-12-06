@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import styles from "./OnThisDay.module.css";
 import VoicePlayer from "./VoicePlayer";
-import { api, mediaUrl } from "@/lib/api";
+import { api, mediaUrl, thumbUrl } from "@/lib/api";
 
 type Memory = {
   id: string;
@@ -53,9 +53,9 @@ export default function OnThisDay() {
               {showImage(memory) ? (
                 <>
                   {/* Blurred copy fills the card; the whole photo sits on top, uncropped. */}
-                  <img src={memory.mediaUrl} alt="" aria-hidden="true" className={`${styles.cover} ${styles.coverBlur}`} />
+                  <img src={thumbUrl(memory.mediaUrl, 128)} alt="" aria-hidden="true" className={`${styles.cover} ${styles.coverBlur}`} />
                   <img
-                    src={memory.mediaUrl}
+                    src={thumbUrl(memory.mediaUrl, 384)}
                     alt=""
                     className={`${styles.cover} ${styles.coverWhole}`}
                     onError={() => setBroken((ids) => [...ids, memory.id])}

@@ -4,7 +4,7 @@ import { useEffect, useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import styles from "./MoreTab.module.css";
 import Swal from "sweetalert2";
-import { api, mediaUrl, setToken, uploadFile } from "@/lib/api";
+import { api, mediaUrl, setToken, shownName, thumbUrl, uploadFile } from "@/lib/api";
 import { useSession } from "@/context/SessionContext";
 import { useTheme } from "@/context/ThemeContext";
 import { applyBubble, BUBBLES } from "@/lib/bubbles";
@@ -159,7 +159,7 @@ function anniversaryLabel(value: string) {
 }
 
 export default function MoreTab() {
-  const { user, refresh, logout, couple } = useSession();
+  const { user, partner, refresh, logout, couple } = useSession();
   const { theme, setTheme } = useTheme();
   const [panel, setPanel] = useState<string | null>(null);
   const [favourites, setFavourites] = useState<{ id: string; title: string; date: string }[]>([]);
@@ -593,23 +593,30 @@ export default function MoreTab() {
       </div>
 
       <div className={styles.scrollArea}>
-        {/* Profile hero card */}
-        <div className={styles.heroCard}>
-          <div className={styles.heroAvatarWrap}>
-            <button type="button" className={styles.heroAvatarBtn} onClick={() => setViewAvatar(true)} aria-label="View your profile picture">
-              <img
-                src={avatarSrc}
-                alt="avatar"
-                className={styles.heroAvatar}
-                onError={() => setAvatarSrc(fallbackAvatar)}
-              />
-            </button>
-            <button className={styles.cameraBtn} onClick={() => fileRef.current?.click()}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
-                <circle cx="12" cy="13" r="4" />
-              </svg>
-            </button>
+        {/* Profile card */}
+        <div className={styles.pcard}>
+          <div className={styles.pcardTop}>
+            <span className={styles.pcardKicker}>Your<br />profile</span>
+            <div className={styles.heroAvatarWrap}>
+              <button type="button" className={styles.heroAvatarBtn} onClick={() => setViewAvatar(true)} aria-label="View your profile picture">
+                <img
+                  src={avatarSrc}
+                  alt="avatar"
+                  className={styles.heroAvatar}
+                  onError={() => setAvatarSrc(fallbackAvatar)}
+                />
+              </button>
+              <button className={styles.cameraBtn} onClick={() => fileRef.current?.click()} aria-label="Change profile picture">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                  <circle cx="12" cy="13" r="4" />
+                </svg>
+              </button>
+            </div>
+            <span className={styles.pcardStat}>
+              <strong>🔥 {couple?.currentStreak ?? 0}</strong>
+              <small>Day streak</small>
+            </span>
           </div>
           <input type="file" accept="image/*" ref={fileRef} onChange={handleAvatarChange} style={{ display: "none" }} />
           {viewAvatar && createPortal(
@@ -627,31 +634,58 @@ export default function MoreTab() {
             </div>,
             document.body,
           )}
-          <div className={styles.heroInfo}>
-            <h2 className={styles.heroName}>{name}</h2>
-            <p className={styles.heroUsername}>{username}</p>
-          </div>
-          <button className={styles.editProfileBtn} onClick={() => setIsEditing(true)}>
-            Edit Profile
+          <button type="button" className={styles.pcardName} onClick={() => setIsEditing(true)} aria-label="Edit profile">
+            <h2>{name}</h2>
+            <p>{username}{partner ? ` · with ${shownName(partner, "your person")}` : ""}</p>
           </button>
+          <div className={styles.pcardFoot}>
+            <span>Notifications</span>
+            <button
+              type="button"
+              className={`${styles.pswitch} ${user?.notifications !== false ? styles.pswitchOn : ""}`}
+              aria-pressed={user?.notifications !== false}
+              aria-label="Notifications"
+              onClick={() => { saveSetting({ notifications: !(user?.notifications !== false) }).catch(() => undefined); }}
+            >
+              <i />
+            </button>
+          </div>
         </div>
 
-        {/* Stats row */}
-        <div className={styles.statsRow}>
-          <button className={styles.statItem} onClick={() => openPanel("favourites")}>
-            <span className={styles.statNum}>{stats.memories}</span>
-            <span className={styles.statLabel}>Memories</span>
-          </button>
-          <div className={styles.statDivider} />
-          <button className={styles.statItem} onClick={() => openPanel("bucket")}>
-            <span className={styles.statNum}>{stats.bucket}</span>
-            <span className={styles.statLabel}>Bucket List</span>
-          </button>
-          <div className={styles.statDivider} />
-          <button className={styles.statItem} onClick={() => openPanel("anniversary")}>
-            <span className={styles.statNum}>{stats.daysToGo ?? "—"}</span>
-            <span className={styles.statLabel}>Days to Go</span>
-          </button>
+        {/* Two cards: our space + your person */}
+        <div className={styles.pduo}>
+          <div className={styles.pspace}>
+            <button type="button" className={styles.pspaceTop} onClick={() => openPanel("play")}>
+              <span>
+                <strong>Play together</strong>
+                <small>Games for the two of you</small>
+              </span>
+              <i className={styles.pplus} aria-hidden="true">+</i>
+            </button>
+            <div className={styles.pchips}>
+              <button type="button" onClick={() => openPanel("favourites")}><b>{stats.memories}</b><small>Memories</small></button>
+              <button type="button" onClick={() => openPanel("bucket")}><b>{stats.bucket}</b><small>Bucket list</small></button>
+            </div>
+            <button type="button" className={styles.pdays} onClick={() => openPanel("anniversary")}>
+              💞 {stats.daysToGo === null || stats.daysToGo === undefined ? "Set our day" : stats.daysToGo === 0 ? "It's our day!" : `${stats.daysToGo} days to our day`}
+            </button>
+          </div>
+          <div className={styles.pperson}>
+            <span className={styles.ppersonTitle}>Your person</span>
+            {partner ? (
+              <>
+                <img
+                  className={styles.ppersonAvatar}
+                  src={partner.avatarUrl ? thumbUrl(mediaUrl(partner.avatarUrl), 256) : `https://ui-avatars.com/api/?name=${encodeURIComponent(shownName(partner, "Us"))}&background=FF4081&color=fff&size=160&bold=true`}
+                  alt=""
+                />
+                <strong>{shownName(partner, "Your person")}</strong>
+                <small>{partner.favoriteTeam?.name ? `⚽ ${partner.favoriteTeam.name}` : "Paired with you 💞"}</small>
+              </>
+            ) : (
+              <small>Waiting for your partner to join</small>
+            )}
+          </div>
         </div>
 
         {/* Menu */}

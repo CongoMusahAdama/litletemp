@@ -5,6 +5,13 @@ const nextConfig: NextConfig = {
   env: { NEXT_PUBLIC_APP_VERSION: process.env.VERCEL_GIT_COMMIT_SHA || "" },
   // Backend packages run as plain Node modules inside the API function.
   serverExternalPackages: ["pg", "mongoose", "web-push", "multer", "express", "bcryptjs", "jsonwebtoken"],
+  // Photos from Vercel Blob can be served as small, cached previews
+  // (/_next/image), so the chat loads thumbnails instead of full photos.
+  images: {
+    remotePatterns: [{ protocol: "https", hostname: "*.public.blob.vercel-storage.com" }],
+    formats: ["image/webp"],
+    minimumCacheTTL: 60 * 60 * 24 * 365,
+  },
   // Security headers on every page and API response.
   async headers() {
     return [

@@ -144,6 +144,15 @@ export async function uploadFile(original: File): Promise<{ url: string }> {
   }
 }
 
+// A small, cached preview of a stored photo (resized and converted by Vercel).
+// Only for our own photo storage; GIFs and videos are left alone.
+const BLOB_PHOTO = /^https:\/\/[a-z0-9]+\.public\.blob\.vercel-storage\.com\//i;
+export function thumbUrl(url: string | undefined | null, width: 128 | 256 | 384 | 640 | 828 = 640) {
+  const value = url || "";
+  if (!BLOB_PHOTO.test(value) || /\.(gif|mp4|mov|webm|m4v|webm|m4a|aac|wav)(\?|$)/i.test(value)) return value;
+  return `/_next/image?url=${encodeURIComponent(value)}&w=${width}&q=75`;
+}
+
 export function shownName(person?: { name?: string; username?: string } | null, fallback = "") {
   return person?.name?.trim() || person?.username?.trim() || fallback;
 }

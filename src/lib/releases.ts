@@ -5,6 +5,22 @@ export type Release = { id: string; date: string; title: string; items: ReleaseI
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-06",
+    date: "6 December 2026",
+    title: "Our biggest update yet 💗",
+    items: [
+      { icon: "🔒", title: "Your own password", text: "Choose a private password only you know. Lock the app with a PIN or Face ID in Profile → App lock." },
+      { icon: "💬", title: "A lovelier chat", text: "Frosted glass bar, WhatsApp-style message times, new send and receive sounds, and a cute doodle wallpaper. Change it in ⋯ → Wallpaper." },
+      { icon: "🟢", title: "Online & typing…", text: "See when your person is online, typing, or when they were last seen." },
+      { icon: "📞", title: "Better calls", text: "Calls ring wherever you are in the app, and missed or finished calls show in the chat. Tap one to call back." },
+      { icon: "🔍", title: "Search, media & schedule", text: "Tap ⋯ in the chat to search old messages, see every photo and voice note, or schedule a message for later." },
+      { icon: "🎲", title: "6 new games", text: "Would You Rather, This or That, Never Have I Ever, Love Quiz, Deep Talk and Future Us. Just tap and play." },
+      { icon: "⚽", title: "Lineups & reminders", text: "See both teams on the pitch with cards, goals and subs. Get a reminder a day and 15 minutes before your team plays." },
+      { icon: "⚡", title: "Faster photos", text: "Photos load much quicker and use less data." },
+      { icon: "✨", title: "Fresh profile", text: "A new look for your profile, with your streak and your person front and centre." },
+    ],
+  },
+  {
     id: "2026-10-22.4",
     date: "22 October 2026",
     title: "Easier journal editing",

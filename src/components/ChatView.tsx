@@ -3,7 +3,7 @@
 import { Fragment, createContext, useContext, useState, useRef, useEffect, type ReactNode } from "react";
 import { liveConnected, pulse, scopedSocket, type ScopedSocket } from "@/lib/socket";
 import styles from "./ChatView.module.css";
-import { api, mediaUrl, shownName, uploadFile } from "@/lib/api";
+import { api, mediaUrl, shownName, thumbUrl, uploadFile } from "@/lib/api";
 import { useSession } from "@/context/SessionContext";
 import EmojiPicker from "./EmojiPicker";
 import StickerPanel from "./StickerPanel";
@@ -111,11 +111,14 @@ function pinTimeLeft(until: string) {
 function ChatPhoto({ src, onOpen, children }: { src: string; onOpen: (url: string) => void; children: ReactNode }) {
   const [current, setCurrent] = useState(src);
   const [failed, setFailed] = useState(false);
+  // Show a small preview in the bubble; the full photo opens when tapped.
+  const [preview, setPreview] = useState(true);
   const tried = useRef(false);
 
   useEffect(() => {
     setCurrent(src);
     setFailed(false);
+    setPreview(true);
     tried.current = false;
   }, [src]);
 
@@ -124,12 +127,17 @@ function ChatPhoto({ src, onOpen, children }: { src: string; onOpen: (url: strin
   return (
     <button type="button" className={styles.mediaFrame} onClick={() => onOpen(current)}>
       <img
-        src={current}
+        src={preview ? thumbUrl(current, 640) : current}
         alt=""
         loading="lazy"
         decoding="async"
         className={styles.mediaImg}
         onError={() => {
+          // Preview failed: try the original photo before anything else.
+          if (preview && thumbUrl(current, 640) !== current) {
+            setPreview(false);
+            return;
+          }
           if (tried.current) {
             setFailed(true);
             return;
