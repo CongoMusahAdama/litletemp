@@ -1,0 +1,107 @@
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+  font-family: "Sora", sans-serif;
+}
+.sheet {
+  width: min(100%, 430px);
+  padding: 10px 12px calc(16px + env(safe-area-inset-bottom));
+  border-radius: 24px 24px 0 0;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  animation: up 0.25s ease;
+}
+@keyframes up { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+.grip { width: 40px; height: 5px; border-radius: 5px; background: var(--border); margin: 0 auto 10px; }
+.menuItem {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 8px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.menuItem:active { background: var(--bg-input); }
+.menuIcon { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: var(--pink-tint); font-size: 19px; flex-shrink: 0; }
+.menuText { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.menuText strong { font-size: 15px; font-weight: 700; }
+.menuText small { font-size: 12.5px; color: var(--text-secondary); }
+.chev { font-size: 22px; color: var(--text-secondary); }
+
+.page {
+  position: fixed;
+  top: var(--app-top, 0px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(100%, 430px);
+  height: var(--app-height, 100dvh);
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-app);
+  color: var(--text-primary);
+  font-family: "Sora", sans-serif;
+  padding-top: env(safe-area-inset-top);
+}
+.head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+.head h2 { flex: 1; margin: 0; font-size: 18px; font-weight: 800; }
+.back { width: 38px; height: 38px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--bg-input); color: inherit; cursor: pointer; }
+.back svg { width: 20px; height: 20px; }
+.done { border: 0; background: transparent; color: #FF4081; font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; }
+.body { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 14px calc(20px + env(safe-area-inset-bottom)); }
+.note { margin: 16px 4px; text-align: center; font-size: 14px; color: var(--text-secondary); }
+.search, .field {
+  width: 100%;
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  padding: 12px 14px;
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+  resize: none;
+}
+.search:focus, .field:focus { border-color: #FF4081; }
+.results { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.result { width: 100%; display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 0; border-radius: 16px; background: var(--bg-card); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.resultTop { display: flex; justify-content: space-between; gap: 8px; }
+.resultTop strong { font-size: 13px; color: #FF4081; }
+.resultTop small { font-size: 12px; color: var(--text-secondary); }
+.resultText { font-size: 14.5px; line-height: 1.4; overflow-wrap: anywhere; }
+.resultText mark { background: var(--pink-tint-strong); color: inherit; border-radius: 4px; padding: 0 2px; }
+
+.tabs { display: flex; gap: 6px; padding: 4px; border-radius: 100px; background: var(--bg-input); margin-bottom: 12px; }
+.tabs button { flex: 1; height: 38px; border: 0; border-radius: 100px; background: transparent; color: var(--text-secondary); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.tabs .tabOn { background: var(--bg-card); color: var(--text-primary); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; border-radius: 14px; overflow: hidden; }
+.cell { position: relative; aspect-ratio: 1; padding: 0; border: 0; background: var(--bg-input); cursor: pointer; overflow: hidden; }
+.cell img, .cell video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.play { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 22px; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6); }
+.voiceList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.voiceList li { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 16px; background: var(--bg-card); }
+.voiceList small { font-size: 12px; color: var(--text-secondary); }
+.more { width: 100%; height: 44px; margin-top: 12px; border: 0; border-radius: 14px; background: var(--bg-card); color: #FF4081; font: inherit; font-weight: 700; cursor: pointer; }
+
+.form { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 20px; background: var(--bg-card); }
+.whenLabel { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; color: var(--text-secondary); }
+.error { margin: 0; font-size: 13px; color: #dc2626; }
+.primary { height: 48px; border: 0; border-radius: 14px; background: #FF4081; color: #fff; font: inherit; font-weight: 800; font-size: 15px; cursor: pointer; }
+.primary:disabled { opacity: 0.5; cursor: default; }
+.section { margin: 18px 4px 4px; font-size: 12px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-secondary); }
+.scheduled { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 16px; background: var(--bg-card); }
+.scheduled div { flex: 1; min-width: 0; }
+.scheduled small { font-size: 12px; color: #FF4081; font-weight: 700; }
+.scheduled p { margin: 4px 0 0; font-size: 14.5px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
+.scheduled button { width: 32px; height: 32px; flex-shrink: 0; border: 0; border-radius: 50%; background: var(--bg-input); color: #dc2626; font-weight: 800; cursor: pointer; }

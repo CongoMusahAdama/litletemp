@@ -2,6 +2,7 @@ const express = require('express');
 const { sendMorningNotes, sendAwayNotes, sendEveningNotes } = require('../lib/morning');
 const { settleDueBets } = require('../lib/bets');
 const { sendMatchReminders } = require('../lib/matchReminders');
+const { deliverDue } = require('../lib/scheduled');
 const { getIo } = require('../socket');
 
 const router = express.Router();
@@ -41,8 +42,8 @@ router.get('/evening', async (req, res, next) => {
 router.get('/matches', async (req, res, next) => {
   if (!allowed(req)) return res.status(401).json({ error: 'Not allowed' });
   try {
-    const result = await sendMatchReminders();
-    res.json({ ok: true, ...result });
+    const [result, scheduledSent] = await Promise.all([sendMatchReminders(), deliverDue().catch(() => 0)]);
+    res.json({ ok: true, ...result, scheduledSent });
   } catch (error) {
     next(error);
   }

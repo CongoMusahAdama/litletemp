@@ -9,6 +9,7 @@ import EmojiPicker from "./EmojiPicker";
 import StickerPanel from "./StickerPanel";
 import { saveStickerFile } from "@/lib/stickers";
 import { useCoupleCall } from "@/hooks/useCoupleCall";
+import { ChatTools, type ToolsView } from "./ChatTools";
 import { showHomeBadge } from "@/lib/badge";
 import { noteAudio, playMessageNote, playReceivePop, playSendTick } from "@/lib/note";
 import StreakScreen from "./StreakScreen";
@@ -201,6 +202,7 @@ export default function ChatView({ onBack }: Props) {
   const [draftMedia, setDraftMedia] = useState<{ file: File; kind: "image" | "video"; preview: string } | null>(null);
   const [sendingMedia, setSendingMedia] = useState(false);
   const [viewer, setViewer] = useState<{ url: string; kind: "image" | "video"; once?: boolean } | null>(null);
+  const [tools, setTools] = useState<ToolsView | null>(null);
   const [savingMedia, setSavingMedia] = useState(false);
   const [viewOnceMode, setViewOnceMode] = useState(false);
   const [partnerAvatarViewer, setPartnerAvatarViewer] = useState(false);
@@ -238,6 +240,30 @@ export default function ChatView({ onBack }: Props) {
   // ScopedSocket state
   const socketRef = useRef<ScopedSocket | null>(null);
   const hasMoreRef = useRef(false);
+
+  // Scroll to a message (from search). Older messages load first if needed.
+  const jumpTo = async (id: string, createdAt: string) => {
+    const flash = () => {
+      const el = document.getElementById(`msg-${id}`);
+      if (!el) return false;
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.animate?.([{ filter: "brightness(1.35)" }, { filter: "none" }], { duration: 1400 });
+      return true;
+    };
+    if (flash()) return;
+    for (let page = 0; page < 30; page += 1) {
+      const oldest = messagesStateRef.current.find((item) => !item.pending && !item.failed)?.createdAt;
+      if (!oldest || !hasMoreRef.current) break;
+      const data = await api<{ messages: ServerMessage[]; hasMore: boolean }>(`/api/chat/messages?before=${encodeURIComponent(oldest)}`).catch(() => null);
+      if (!data) break;
+      hasMoreRef.current = data.hasMore;
+      stickToBottom.current = false;
+      setMessages((prev) => [...data.messages.map((item) => asViewRef.current(item)), ...prev]);
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      if (flash()) return;
+      if (new Date(data.messages[0]?.createdAt || 0) < new Date(createdAt)) break;
+    }
+  };
   const loadingOlder = useRef(false);
   const messagesStateRef = useRef(messages);
   messagesStateRef.current = messages;
@@ -1124,11 +1150,11 @@ export default function ChatView({ onBack }: Props) {
         </div>
 
         <div className={styles.headerActions}>
-          <button className={styles.iconBtn} onClick={() => wallpaperInputRef.current?.click()} title="Change Wallpaper">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-              <circle cx="8.5" cy="8.5" r="1.5" />
-              <polyline points="21 15 16 10 5 21" />
+          <button className={styles.iconBtn} onClick={() => setTools("menu")} title="More" aria-label="Search, media, scheduled messages and wallpaper">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <circle cx="5" cy="12" r="2" />
+              <circle cx="12" cy="12" r="2" />
+              <circle cx="19" cy="12" r="2" />
             </svg>
           </button>
           <button id="btn-call" className={styles.iconBtn} onClick={() => { setSwapVideos(false); setCallChrome(true); void call.start("voice"); }}>
@@ -1909,6 +1935,19 @@ export default function ChatView({ onBack }: Props) {
           )}
         </div>
       </div>
+
+      {tools && (
+        <ChatTools
+          view={tools}
+          setView={setTools}
+          myId={String(user?.id || "")}
+          partnerName={chatTitle}
+          onClose={() => setTools(null)}
+          onJump={(id, at) => { void jumpTo(id, at); }}
+          onOpenMedia={(url, kind) => setViewer({ url, kind })}
+          onWallpaper={() => wallpaperInputRef.current?.click()}
+        />
+      )}
 
       {/* Panels open under the message bar, where the keyboard would be */}
       {showEmoji && <EmojiPicker onPick={addEmoji} onClose={() => setShowEmoji(false)} />}

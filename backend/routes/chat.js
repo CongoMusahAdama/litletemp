@@ -4,6 +4,8 @@ const User = require('../models/User');
 const { requireAuth, requireCouple } = require('../middleware/auth');
 const { presentMessage } = require('../lib/present');
 const { saveMessage } = require('../lib/messages');
+const ScheduledMessage = require('../models/ScheduledMessage');
+const { deliverDue } = require('../lib/scheduled');
 const { touchStreak, streakView } = require('../lib/couple');
 const { getIo, isOnline } = require('../socket');
 const { deliver, iconFor } = require('../lib/push');
@@ -110,6 +112,88 @@ router.get('/messages', async (req, res, next) => {
     const page = rows.slice(0, limit).reverse();
     res.json({ messages: page.map(presentMessage), hasMore });
   } catch (error) {
+    next(error);
+  }
+});
+
+function escapeRegex(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+// Search your chat by words (text messages only, newest first).
+router.get('/search', async (req, res, next) => {
+  try {
+    const q = String(req.query.q || '').trim().slice(0, 80);
+    if (q.length < 2) return res.json({ results: [] });
+    const rows = await Message.find({
+      coupleId: req.couple._id,
+      type: 'text',
+      isDeleted: { $ne: true },
+      text: new RegExp(escapeRegex(q), 'i'),
+    }).sort({ createdAt: -1 }).limit(60);
+    res.json({ results: rows.map(presentMessage) });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Every photo, video and voice note you've shared, newest first (paged).
+router.get('/media', async (req, res, next) => {
+  try {
+    const kind = ['image', 'video', 'voice'].includes(req.query.kind) ? [req.query.kind] : ['image', 'video'];
+    const query = {
+      coupleId: req.couple._id,
+      type: { $in: kind },
+      isDeleted: { $ne: true },
+      viewOnce: { $ne: true },
+      mediaUrl: { $exists: true, $ne: '' },
+    };
+    if (req.query.before) {
+      const before = new Date(String(req.query.before));
+      if (!Number.isNaN(before.getTime())) query.createdAt = { $lt: before };
+    }
+    const rows = await Message.find(query).sort({ createdAt: -1 }).limit(61);
+    res.json({ items: rows.slice(0, 60).map(presentMessage), hasMore: rows.length > 60 });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Scheduled messages: write now, send later.
+router.get('/scheduled', async (req, res, next) => {
+  try {
+    await deliverDue(req.couple._id);
+    const rows = await ScheduledMessage.find({ coupleId: req.couple._id, senderId: req.user._id, sentAt: null }).sort({ sendAt: 1 });
+    res.json(rows.map((row) => ({ id: row._id, text: row.text, sendAt: row.sendAt })));
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post('/scheduled', async (req, res, next) => {
+  try {
+    const text = String(req.body.text || '').trim().slice(0, 4000);
+    const sendAt = new Date(String(req.body.sendAt || ''));
+    if (!text) return res.status(400).json({ error: 'Write your message first' });
+    if (Number.isNaN(sendAt.getTime()) || sendAt.getTime() < Date.now() + 30 * 1000) {
+      return res.status(400).json({ error: 'Pick a time in the future' });
+    }
+    if (sendAt.getTime() > Date.now() + 366 * 24 * 3600 * 1000) return res.status(400).json({ error: 'Pick a time within a year' });
+    const pending = await ScheduledMessage.countDocuments({ coupleId: req.couple._id, senderId: req.user._id, sentAt: null });
+    if (pending >= 50) return res.status(400).json({ error: 'You can schedule up to 50 messages' });
+    const row = await ScheduledMessage.create({ coupleId: req.couple._id, senderId: req.user._id, text, sendAt });
+    res.status(201).json({ id: row._id, text: row.text, sendAt: row.sendAt });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.delete('/scheduled/:id', async (req, res, next) => {
+  try {
+    await ScheduledMessage.deleteOne({ _id: req.params.id, coupleId: req.couple._id, senderId: req.user._id, sentAt: null });
+    res.json({ ok: true });
+  } catch (error) {
+    if (error.name === 'CastError') return res.status(404).json({ error: 'Not found' });
     next(error);
   }
 });

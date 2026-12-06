@@ -4,6 +4,7 @@ const Message = require('../models/Message');
 const { requireAuth, requireCouple } = require('../middleware/auth');
 const { tokenRequest } = require('../lib/realtime');
 const { deliver, iconFor } = require('../lib/push');
+const { deliverDue } = require('../lib/scheduled');
 
 const router = express.Router();
 router.use(requireAuth, requireCouple);
@@ -32,6 +33,7 @@ router.post('/pulse', async (req, res, next) => {
     if (typeof req.body?.typing === 'boolean') set.typingUntil = req.body.typing ? new Date(now.getTime() + 6000) : null;
     if (req.body?.away === true) set.lastSeenAt = new Date(now.getTime() - ONLINE_WINDOW_MS - 1000);
     await User.updateOne({ _id: req.user._id }, { $set: set });
+    await deliverDue(req.couple._id).catch(() => 0);
     const partnerId = [req.couple.partner1, req.couple.partner2]
       .map((id) => (id ? String(id) : ''))
       .find((id) => id && id !== String(req.user._id));
