@@ -84,6 +84,35 @@ export type ScopedSocket = {
   disconnect: () => void;
 };
 
+/** Is the live connection (Ably) up right now? */
+export function liveConnected() {
+  return live?.client.connection.state === "connected";
+}
+
+export type Pulse = {
+  partnerOnline: boolean;
+  partnerTyping: boolean;
+  partnerLastSeen: string | null;
+  latestMessageId: string;
+  latestUpdatedAt: string | null;
+};
+
+/** Backup check-in: marks me as seen and reports my partner's status. */
+export function pulse(body: { typing?: boolean; away?: boolean } = {}) {
+  return api<Pulse>("/api/realtime/pulse", { method: "POST", body: JSON.stringify(body) });
+}
+
+let lastTyping: boolean | null = null;
+let lastTypingAt = 0;
+function sendTypingPulse(typing: boolean) {
+  const now = Date.now();
+  // Send changes straight away; repeat "still typing" at most every 3s.
+  if (typing === lastTyping && (!typing || now - lastTypingAt < 3000)) return;
+  lastTyping = typing;
+  lastTypingAt = now;
+  pulse({ typing }).catch(() => undefined);
+}
+
 // Things the app used to send over the socket now go to the API or to Ably.
 async function send(event: string, args: unknown[]) {
   if (event === "message:send") {
@@ -108,7 +137,11 @@ async function send(event: string, args: unknown[]) {
     return;
   }
   const connection = await start();
-  if (!connection) return;
+  if (!connection) {
+    // Live updates are off: send "typing" through the backup check-in instead.
+    if (event === "typing") sendTypingPulse(Boolean(args[0]));
+    return;
+  }
   if (event === "typing") {
     connection.couple.publish("typing", { userId: connection.me, isTyping: Boolean(args[0]) }).catch(() => undefined);
   } else if (event === "call:signal") {

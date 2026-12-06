@@ -2074,3 +2074,33 @@
 /* A panel is open under the bar: the bar hugs it; the panel keeps the home-bar space */
 .composerPanelOpen .inputBar { padding-bottom: 8px; }
 .attachPanel { padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+
+/* ── Call history in the chat (WhatsApp-style) ── */
+.callLog {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 200px;
+  padding: 9px 12px;
+  border: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.callLogIcon {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.08);
+  color: #16a34a;
+}
+.bubbleMe .callLogIcon { background: rgba(255, 255, 255, 0.35); color: inherit; }
+.callLogIcon svg { width: 18px; height: 18px; }
+.callLogIcon.callLogMissed { color: #dc2626; }
+.callLogText { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.callLogText strong { font-size: 15px; font-weight: 700; }
+.callLogText small { font-size: 12.5px; opacity: 0.75; }
+.callLogTime { align-self: flex-end; font-size: 11px; opacity: 0.65; }

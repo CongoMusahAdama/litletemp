@@ -64,6 +64,7 @@ export default function FootballScreen({ onBack }: { onBack: () => void }) {
   const [tab, setTab] = useState<"matches" | "bets">("matches");
   const [filter, setFilter] = useState("all");
   const [betting, setBetting] = useState<Match | null>(null);
+  const [lineupFor, setLineupFor] = useState<Match | null>(null);
   const [picking, setPicking] = useState(false);
   const [error, setError] = useState("");
 
@@ -204,6 +205,7 @@ export default function FootballScreen({ onBack }: { onBack: () => void }) {
                     theirs={involves(match, theirTeam) ? (match.home.id === theirTeam?.id ? "home" : "away") : null}
                     partnerName={partnerName}
                     onBet={() => setBetting(match)}
+                    onLineups={() => setLineupFor(match)}
                   />
                 ))}
               </section>
@@ -249,6 +251,8 @@ export default function FootballScreen({ onBack }: { onBack: () => void }) {
         />
       )}
 
+      {lineupFor && <LineupsSheet match={lineupFor} onClose={() => setLineupFor(null)} />}
+
       {picking && (
         <TeamPicker
           current={myTeam?.id}
@@ -260,13 +264,14 @@ export default function FootballScreen({ onBack }: { onBack: () => void }) {
   );
 }
 
-function MatchCard({ match, bet, mine, theirs, partnerName, onBet }: {
+function MatchCard({ match, bet, mine, theirs, partnerName, onBet, onLineups }: {
   match: Match;
   bet?: Bet;
   mine: "home" | "away" | null;
   theirs: "home" | "away" | null;
   partnerName: string;
   onBet: () => void;
+  onLineups: () => void;
 }) {
   const started = match.status !== "scheduled";
   const accent = mine && theirs ? styles.matchDerby : mine ? styles.matchMine : theirs ? styles.matchTheirs : "";
@@ -329,6 +334,9 @@ function MatchCard({ match, bet, mine, theirs, partnerName, onBet }: {
           </button>
         ) : (
           <span className={styles.betClosed}>{bet?.theirs ? `${partnerName} bet alone on this one` : "Betting closed at kickoff"}</span>
+        )}
+        {match.status !== "off" && (
+          <button type="button" className={styles.lineupBtn} onClick={onLineups}>👕 Lineups</button>
         )}
       </div>
     </div>
@@ -575,5 +583,80 @@ function TeamPicker({ current, onClose, onPicked }: { current?: string; onClose:
       </div>
     </div>,
     document.body,
+  );
+}
+
+type LineupPlayer = { name: string; short: string; number: string; position: string; starter: boolean; subbedIn: boolean; subbedOut: boolean };
+type LineupTeam = { homeAway: string; name: string; short: string; logo: string; formation: string; starters: LineupPlayer[]; bench: LineupPlayer[] };
+
+// Starting XI and bench for both teams. Teams announce them about an hour before kickoff.
+function LineupsSheet({ match, onClose }: { match: Match; onClose: () => void }) {
+  const [data, setData] = useState<{ announced: boolean; teams: LineupTeam[] } | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [side, setSide] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    const load = () => api<{ announced: boolean; teams: LineupTeam[] }>(`/api/football/lineups?league=${encodeURIComponent(match.league)}&id=${encodeURIComponent(match.id)}`)
+      .then((value) => { if (alive) { setData(value); setFailed(false); } })
+      .catch(() => { if (alive) setFailed(true); });
+    void load();
+    // Keep it fresh while the match is close or live (subs, late announcements).
+    const timer = window.setInterval(load, 60 * 1000);
+    return () => { alive = false; window.clearInterval(timer); };
+  }, [match.league, match.id]);
+
+  const team = data?.teams[side];
+  const row = (player: LineupPlayer) => (
+    <li key={`${player.number}-${player.name}`} className={styles.lineupRow}>
+      <span className={styles.lineupNum}>{player.number || "–"}</span>
+      <span className={styles.lineupName}>
+        {player.name}
+        {player.subbedOut && <em className={styles.subOut} aria-label="Subbed off">▼</em>}
+        {player.subbedIn && <em className={styles.subIn} aria-label="Came on">▲</em>}
+      </span>
+      <span className={styles.lineupPos}>{player.position}</span>
+    </li>
+  );
+
+  return (
+    <div className={styles.scrim} onClick={onClose}>
+      <div className={`${styles.sheet} ${styles.sheetPlain}`} onClick={(event) => event.stopPropagation()}>
+        <div className={styles.grip} />
+        <h2 className={styles.lineupTitle}>{match.home.short} vs {match.away.short}</h2>
+        <p className={styles.lineupSub}>{match.leagueName} · {dayLabel(match.kickoff)} {clockTime(match.kickoff)}</p>
+
+        {!data && !failed && <p className={styles.note}>Loading lineups…</p>}
+        {failed && <p className={styles.note}>Could not load lineups. Check your connection.</p>}
+        {data && !data.announced && (
+          <div className={styles.lineupWait}>
+            <span>🕐</span>
+            <p>Lineups aren&apos;t out yet. Teams announce them about an hour before kickoff. Check back then!</p>
+          </div>
+        )}
+
+        {data?.announced && team && (
+          <>
+            <div className={styles.lineupTabs}>
+              {data.teams.map((item, index) => (
+                <button key={item.name} type="button" className={index === side ? styles.lineupTabOn : ""} onClick={() => setSide(index)}>
+                  <Crest src={item.logo} name={item.name} size={20} />
+                  {item.short || item.name}
+                </button>
+              ))}
+            </div>
+            {team.formation && <p className={styles.formation}>Formation <b>{team.formation}</b></p>}
+            <h3 className={styles.lineupHead}>Starting XI</h3>
+            <ul className={styles.lineupList}>{team.starters.map(row)}</ul>
+            {team.bench.length > 0 && (
+              <>
+                <h3 className={styles.lineupHead}>Substitutes</h3>
+                <ul className={styles.lineupList}>{team.bench.map(row)}</ul>
+              </>
+            )}
+          </>
+        )}
+      </div>
+    </div>
   );
 }

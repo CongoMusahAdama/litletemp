@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { scopedSocket } from "@/lib/socket";
+import { pulse, scopedSocket } from "@/lib/socket";
 import BottomNav from "./BottomNav";
 import ChatsTab from "./tabs/ChatsTab";
 import JournalTab from "./tabs/JournalTab";
@@ -50,6 +50,24 @@ export default function AppShell() {
       socket.disconnect();
     };
   }, [user?.id, chatOpen, loadUnread]);
+
+  // "I'm here" check-in, so your partner sees you online (works without Ably).
+  // Going to the background marks you away straight away.
+  useEffect(() => {
+    if (!user?.id) return;
+    const beat = () => { if (document.visibilityState === "visible") pulse().catch(() => undefined); };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") beat();
+      else pulse({ away: true }).catch(() => undefined);
+    };
+    beat();
+    const timer = window.setInterval(beat, 25 * 1000);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [user?.id]);
 
   // Keyboard-aware height: on phones 100dvh ignores the on-screen keyboard, so
   // size the app to the visible area. The message bar then sits right on top of

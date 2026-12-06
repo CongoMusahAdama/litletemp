@@ -1,5 +1,6 @@
 const express = require('express');
 const User = require('../models/User');
+const Message = require('../models/Message');
 const { requireAuth, requireCouple } = require('../middleware/auth');
 const { tokenRequest } = require('../lib/realtime');
 const { deliver, iconFor } = require('../lib/push');
@@ -15,6 +16,37 @@ router.get('/token', async (req, res, next) => {
     // "Last seen" used to update when the socket connected; it now updates here.
     User.updateOne({ _id: req.user._id }, { $set: { lastSeenAt: new Date() } }).catch(() => undefined);
     res.json({ tokenRequest: request, userId: String(req.user._id), coupleId: String(req.couple._id) });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Backup "live" channel for when Ably isn't set up: each phone checks in every
+// few seconds. It marks you as seen (and typing, if you are) and learns whether
+// your partner is online, typing, and what their latest message is.
+const ONLINE_WINDOW_MS = 45 * 1000;
+router.post('/pulse', async (req, res, next) => {
+  try {
+    const now = new Date();
+    const set = { lastSeenAt: now };
+    if (typeof req.body?.typing === 'boolean') set.typingUntil = req.body.typing ? new Date(now.getTime() + 6000) : null;
+    if (req.body?.away === true) set.lastSeenAt = new Date(now.getTime() - ONLINE_WINDOW_MS - 1000);
+    await User.updateOne({ _id: req.user._id }, { $set: set });
+    const partnerId = [req.couple.partner1, req.couple.partner2]
+      .map((id) => (id ? String(id) : ''))
+      .find((id) => id && id !== String(req.user._id));
+    const [partner, latest] = await Promise.all([
+      partnerId ? User.findById(partnerId).select('lastSeenAt typingUntil') : null,
+      Message.findOne({ coupleId: req.couple._id }).sort({ createdAt: -1 }).select('_id updatedAt'),
+    ]);
+    const seen = partner?.lastSeenAt ? partner.lastSeenAt.getTime() : 0;
+    res.json({
+      partnerOnline: now.getTime() - seen < ONLINE_WINDOW_MS,
+      partnerTyping: Boolean(partner?.typingUntil && partner.typingUntil > now),
+      partnerLastSeen: partner?.lastSeenAt || null,
+      latestMessageId: latest ? String(latest._id) : '',
+      latestUpdatedAt: latest?.updatedAt || null,
+    });
   } catch (error) {
     next(error);
   }

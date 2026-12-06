@@ -803,3 +803,65 @@ button.fan { cursor: pointer; }
   font-weight: 800;
   font-size: 13px;
 }
+
+/* ── Lineups ── */
+.lineupBtn {
+  width: 100%;
+  min-height: 40px;
+  margin-top: 8px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lineupBtn:active { background: var(--bg-input); }
+.lineupTitle { margin: 0; font-size: 20px; font-weight: 800; text-align: center; }
+.lineupSub { margin: 4px 0 14px; text-align: center; font-size: 13px; color: var(--text-secondary); }
+.lineupWait { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 8px; text-align: center; color: var(--text-secondary); }
+.lineupWait span { font-size: 34px; }
+.lineupWait p { margin: 0; font-size: 14px; line-height: 1.45; }
+.lineupTabs { display: flex; gap: 6px; padding: 4px; border-radius: 100px; background: var(--bg-input); }
+.lineupTabs button {
+  flex: 1;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 100px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lineupTabs .lineupTabOn { background: var(--bg-card); color: var(--text-primary); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); }
+.formation { margin: 14px 0 0; font-size: 13px; color: var(--text-secondary); text-align: center; }
+.formation b { color: #FF4081; font-size: 15px; }
+.lineupHead { margin: 18px 0 6px; font-size: 12px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-secondary); }
+.lineupList { list-style: none; margin: 0; padding: 0; border-radius: 16px; background: var(--bg-input); overflow: hidden; }
+.lineupRow { display: flex; align-items: center; gap: 12px; padding: 10px 14px; }
+.lineupRow + .lineupRow { border-top: 1px solid var(--border); }
+.lineupNum {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #FF4081;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+}
+.lineupName { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lineupPos { flex-shrink: 0; font-size: 12px; font-weight: 700; color: var(--text-secondary); }
+.subIn, .subOut { font-style: normal; font-size: 10px; margin-left: 6px; }
+.subIn { color: #16a34a; }
+.subOut { color: #dc2626; }

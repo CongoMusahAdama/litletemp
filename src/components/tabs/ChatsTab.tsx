@@ -216,7 +216,7 @@ export default function ChatsTab({ onOpenChat }: Props) {
   const preview = !summary?.lastMessage ? "Say something sweet"
     : lastType === "sticker" ? `${summary.lastMessage.text || "🌟"} Sticker`
     : summary.lastMessage.text
-      || (lastType === "image" ? "📷 Photo" : lastType === "video" ? "🎥 Video" : lastType === "voice" ? "🎤 Voice note" : "Message");
+      || (lastType === "image" ? "📷 Photo" : lastType === "video" ? "🎥 Video" : lastType === "voice" ? "🎤 Voice note" : lastType === "call" ? "📞 Call" : "Message");
   return (
     <div className={styles.tab}>
       {/* Header */}

@@ -73,8 +73,16 @@ function waitForGathering(pc: RTCPeerConnection) {
 
 const newCallId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
-export function useCoupleCall(socket: ScopedSocket | null) {
+export type CallLog = { kind: CallKind; outcome: "missed" | "declined" | "ended"; seconds: number };
+
+export function useCoupleCall(socket: ScopedSocket | null, onEnded?: (log: CallLog) => void) {
   const [phase, setPhase] = useState<CallPhase>("idle");
+  // Call history: only the caller records it, once the ring actually went out.
+  const onEndedRef = useRef(onEnded);
+  onEndedRef.current = onEnded;
+  const callerRef = useRef(false);
+  const ringSentRef = useRef(false);
+  const connectedAtRef = useRef(0);
   const [callType, setCallType] = useState<CallKind>("voice");
   const [muted, setMuted] = useState(false);
   const [cameraOn, setCameraOn] = useState(true);
@@ -148,7 +156,18 @@ export function useCoupleCall(socket: ScopedSocket | null) {
     if (localVideoRef.current) localVideoRef.current.srcObject = null;
   };
 
-  const release = () => {
+  const release = (reason?: "declined") => {
+    if (callerRef.current && ringSentRef.current) {
+      const connectedAt = connectedAtRef.current;
+      onEndedRef.current?.({
+        kind: typeRef.current,
+        outcome: connectedAt ? "ended" : reason === "declined" ? "declined" : "missed",
+        seconds: connectedAt ? Math.round((Date.now() - connectedAt) / 1000) : 0,
+      });
+    }
+    callerRef.current = false;
+    ringSentRef.current = false;
+    connectedAtRef.current = 0;
     teardown();
     pendingOffer.current = null;
     setMuted(false);
@@ -252,6 +271,9 @@ export function useCoupleCall(socket: ScopedSocket | null) {
     setCallType(type);
     typeRef.current = type;
     setPhase("calling");
+    callerRef.current = true;
+    ringSentRef.current = false;
+    connectedAtRef.current = 0;
     const callId = newCallId();
     callIdRef.current = callId;
     try {
@@ -265,6 +287,7 @@ export function useCoupleCall(socket: ScopedSocket | null) {
       const local = pc.localDescription || offer;
       const sendOffer = () => signal("offer", { type: local.type, sdp: local.sdp }, type, callId);
       sendOffer();
+      ringSentRef.current = true;
       api("/api/realtime/ring", { method: "POST", body: JSON.stringify({ callType: type }) }).catch(() => undefined);
       ringTimers.current.push(window.setInterval(() => {
         if (phaseRef.current === "calling" && callIdRef.current === callId) sendOffer();
@@ -394,6 +417,10 @@ export function useCoupleCall(socket: ScopedSocket | null) {
   }, [phase]);
 
   useEffect(() => {
+    if (phase === "connected" && !connectedAtRef.current) connectedAtRef.current = Date.now();
+  }, [phase]);
+
+  useEffect(() => {
     if (phase !== "connected") return;
     const timer = window.setInterval(() => setSeconds((value) => value + 1), 1000);
     return () => window.clearInterval(timer);
@@ -476,7 +503,7 @@ export function useCoupleCall(socket: ScopedSocket | null) {
 
       if (payload.kind === "hangup" || payload.kind === "reject") {
         const wasCalling = phaseRef.current === "calling";
-        release();
+        release(payload.kind === "reject" && wasCalling ? "declined" : undefined);
         if (payload.kind === "reject" && wasCalling) setNotice("Call declined");
       }
     };

@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, createContext, useContext, useState, useRef, useEffect, type ReactNode } from "react";
-import { scopedSocket, type ScopedSocket } from "@/lib/socket";
+import { liveConnected, pulse, scopedSocket, type ScopedSocket } from "@/lib/socket";
 import styles from "./ChatView.module.css";
 import { api, mediaUrl, shownName, uploadFile } from "@/lib/api";
 import { useSession } from "@/context/SessionContext";
@@ -28,7 +28,7 @@ interface Props {
   onBack: () => void;
 }
 
-type MessageType = "text" | "voice" | "image" | "video" | "sticker" | "system";
+type MessageType = "text" | "voice" | "image" | "video" | "sticker" | "system" | "call";
 
 interface Message {
   id: string;
@@ -46,6 +46,8 @@ interface Message {
   viewedByPartner?: boolean;
   createdAt?: string;
   reactions?: { userId: string; emoji: string }[];
+  /** Call history entry (type "call"). */
+  call?: { kind: "voice" | "video"; outcome: "missed" | "declined" | "ended"; seconds: number } | null;
   /** Shown straight away while the server saves it. */
   pending?: boolean;
   failed?: boolean;
@@ -150,7 +152,12 @@ export default function ChatView({ onBack }: Props) {
   const [showAttach, setShowAttach] = useState(false);
   const [showEmoji, setShowEmoji] = useState(false);
   const [socket, setSocket] = useState<ScopedSocket | null>(null);
-  const call = useCoupleCall(socket);
+  // When a call I made ends, save it to the chat ("Missed voice call", "Video call · 2:14").
+  const call = useCoupleCall(socket, (log) => {
+    api<ServerMessage>("/api/chat/call-log", { method: "POST", body: JSON.stringify(log) })
+      .then((saved) => setMessages((prev) => (prev.some((item) => item.id === String(saved.id)) ? prev : [...prev, asViewRef.current(saved)])))
+      .catch(() => undefined);
+  });
   const [swapVideos, setSwapVideos] = useState(false);
   const [callChrome, setCallChrome] = useState(true);
 
@@ -186,6 +193,8 @@ export default function ChatView({ onBack }: Props) {
   const [replyingToMsg, setReplyingToMsg] = useState<Message | null>(null);
   const [editingMsgId, setEditingMsgId] = useState<string | null>(null);
   const [partnerOnline, setPartnerOnline] = useState(false);
+  const [partnerLastSeen, setPartnerLastSeen] = useState<string | null>(null);
+  const pulseSeen = useRef({ id: "", updated: "" });
   const [streak, setStreak] = useState(couple?.currentStreak || 0);
   const [streakState, setStreakState] = useState<"start" | "saved" | "waiting" | "expiring" | "lost">("start");
   const [streakHours, setStreakHours] = useState(0);
@@ -233,6 +242,55 @@ export default function ChatView({ onBack }: Props) {
   const messagesStateRef = useRef(messages);
   messagesStateRef.current = messages;
 
+  // Backup "live" loop for when Ably isn't connected: every 4s while the chat is
+  // open, check your partner's online / typing state and pull new or changed messages.
+  useEffect(() => {
+    if (!user) return;
+    let alive = true;
+    const syncMessages = async () => {
+      const page = await api<{ messages: ServerMessage[]; hasMore: boolean }>("/api/chat/messages");
+      if (!alive) return;
+      const fresh = page.messages.map((item) => asViewRef.current(item));
+      const known = new Set(messagesStateRef.current.map((item) => item.id));
+      const added = fresh.filter((item) => !known.has(item.id));
+      setMessages((prev) => {
+        const byId = new Map(fresh.map((item) => [item.id, item]));
+        const seen = new Set(prev.map((item) => item.id));
+        const extra = fresh.filter((item) => !seen.has(item.id));
+        // My own messages that were still "sending" are now on the server.
+        const stillPending = prev.filter((item) => (item.pending || item.failed)
+          && !extra.some((m) => m.from === "me" && m.type === item.type && m.text === item.text));
+        const settled = prev.filter((item) => !item.pending && !item.failed).map((item) => byId.get(item.id) ?? item);
+        return [...settled, ...extra, ...stillPending];
+      });
+      if (added.some((item) => item.from === "babe")) {
+        playReceivePop();
+        api("/api/chat/read", { method: "POST" }).catch(() => undefined);
+      }
+    };
+    const tick = async () => {
+      if (document.visibilityState !== "visible" || liveConnected()) return;
+      try {
+        const status = await pulse();
+        if (!alive) return;
+        setPartnerOnline(status.partnerOnline);
+        setIsTyping(status.partnerTyping);
+        setPartnerLastSeen(status.partnerLastSeen);
+        const key = { id: status.latestMessageId, updated: status.latestUpdatedAt || "" };
+        const first = !pulseSeen.current.id && !pulseSeen.current.updated;
+        if (key.id !== pulseSeen.current.id || key.updated !== pulseSeen.current.updated) {
+          pulseSeen.current = key;
+          if (!first) await syncMessages();
+        }
+      } catch {
+        // Offline for a moment; the next tick tries again.
+      }
+    };
+    void tick();
+    const timer = window.setInterval(() => void tick(), 4000);
+    return () => { alive = false; window.clearInterval(timer); };
+  }, [user]);
+
   const asView = (data: ServerMessage): Message => ({
     ...data,
     id: String(data.id),
@@ -241,6 +299,8 @@ export default function ChatView({ onBack }: Props) {
     time: data.createdAt ? clockTime(data.createdAt) : data.time,
     from: String(data.senderId) === String(user?.id) ? "me" : "babe",
   });
+  const asViewRef = useRef(asView);
+  asViewRef.current = asView;
 
   useEffect(() => {
     if (!user) return;
@@ -1053,8 +1113,12 @@ export default function ChatView({ onBack }: Props) {
               {streakState === "expiring" ? "⏳" : "🔥"} {streak}
             </button>
           </div>
-          <p className={styles.chatStatus} style={{ color: partnerOnline ? '#22c55e' : '#ef4444' }}>
-            {partnerOnline ? "Online" : couple?.status === "pending" ? "Waiting to join" : "Offline"}
+          <p className={styles.chatStatus} style={{ color: isTyping || partnerOnline ? '#22c55e' : 'var(--text-secondary)' }}>
+            {isTyping ? "typing…"
+              : partnerOnline ? "Online"
+              : couple?.status === "pending" ? "Waiting to join"
+              : partnerLastSeen ? `last seen ${dayLabel(partnerLastSeen) === "Today" ? "today" : dayLabel(partnerLastSeen).toLowerCase() === "yesterday" ? "yesterday" : dayLabel(partnerLastSeen)} at ${clockTime(partnerLastSeen)}`
+              : "Offline"}
           </p>
         </div>
         </div>
@@ -1303,6 +1367,43 @@ export default function ChatView({ onBack }: Props) {
           const repliedMsg = msg.replyToId ? messages.find(m => m.id === msg.replyToId) : null;
 
           // System message (mood change etc.)
+          if (msg.type === "call" && msg.call) {
+            const { kind, outcome, seconds } = msg.call;
+            const mine = msg.from === "me";
+            const missedForMe = !mine && outcome === "missed";
+            const label = kind === "video" ? "Video call" : "Voice call";
+            const title = missedForMe ? `Missed ${kind} call` : label;
+            const detail = outcome === "ended"
+              ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`
+              : outcome === "declined" ? (mine ? "Declined" : "You declined")
+              : mine ? "No answer" : "Tap to call back";
+            return (
+              <div key={msg.id} id={`msg-${msg.id}`} className={`${styles.row} ${mine ? styles.rowMe : styles.rowBabe}`}>
+                <button
+                  type="button"
+                  className={`${styles.bubble} ${mine ? styles.bubbleMe : styles.bubbleBabe} ${styles.callLog}`}
+                  onClick={() => { setSwapVideos(false); setCallChrome(true); void call.start(kind); }}
+                  aria-label={`${title}. Call back`}
+                >
+                  <span className={`${styles.callLogIcon} ${missedForMe || (mine && outcome !== "ended") ? styles.callLogMissed : ""}`} aria-hidden="true">
+                    {kind === "video" ? (
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polygon points="23 7 16 12 23 17 23 7" /><rect x="1" y="5" width="15" height="14" rx="2" /></svg>
+                    ) : (
+                      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1L6.6 10.8z" /></svg>
+                    )}
+                  </span>
+                  <span className={styles.callLogText}>
+                    <strong>{title}</strong>
+                    <small>
+                      {mine ? "↗" : "↙"} {detail}
+                    </small>
+                  </span>
+                  <span className={styles.callLogTime}>{msg.time}</span>
+                </button>
+              </div>
+            );
+          }
+
           if (msg.type === "system") {
             const notice = parseNotice(msg.text || "");
             if (!notice) {

@@ -2,7 +2,7 @@ const express = require('express');
 const Bet = require('../models/Bet');
 const User = require('../models/User');
 const { requireAuth, requireCouple } = require('../middleware/auth');
-const { getMatches, getTeams } = require('../lib/football');
+const { getMatches, getTeams, getLineups } = require('../lib/football');
 const { settleDueBets } = require('../lib/bets');
 const { deliver, iconFor } = require('../lib/push');
 const { getIo } = require('../socket');
@@ -60,6 +60,20 @@ router.get('/teams', async (req, res, next) => {
 router.get('/matches', async (req, res, next) => {
   try {
     res.json(await getMatches());
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Lineups for one match (empty until the teams announce them, ~1h before kickoff).
+router.get('/lineups', async (req, res, next) => {
+  try {
+    const league = String(req.query.league || '');
+    const id = String(req.query.id || '').replace(/\D/g, '');
+    if (!id) return res.status(400).json({ error: 'Pick a match' });
+    const lineups = await getLineups(league, id);
+    if (!lineups) return res.status(400).json({ error: 'Unknown competition' });
+    res.json(lineups);
   } catch (error) {
     next(error);
   }

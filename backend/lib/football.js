@@ -143,4 +143,37 @@ async function getTeams() {
   });
 }
 
-module.exports = { LEAGUES, getMatches, findMatch, getTeams };
+/**
+ * Starting XI, formation and bench for one match. Teams announce lineups about
+ * an hour before kickoff; until then `announced` is false.
+ */
+async function getLineups(league, matchId) {
+  if (!LEAGUES[league]) return null;
+  return cached(`lineups:${league}:${matchId}`, 2 * 60 * 1000, async () => {
+    const data = await getJson(`${BASE}/${league}/summary?event=${encodeURIComponent(matchId)}`);
+    const teams = (data.rosters || []).map((side) => {
+      const players = (side.roster || []).map((p) => ({
+        name: p.athlete?.displayName || '',
+        short: p.athlete?.shortName || p.athlete?.displayName || '',
+        number: p.jersey || '',
+        position: p.position?.abbreviation || '',
+        starter: Boolean(p.starter),
+        subbedIn: Boolean(p.subbedIn),
+        subbedOut: Boolean(p.subbedOut),
+        place: Number(p.formationPlace) || 99,
+      }));
+      return {
+        homeAway: side.homeAway || '',
+        name: side.team?.displayName || '',
+        short: side.team?.shortDisplayName || side.team?.abbreviation || '',
+        logo: smallLogo(side.team?.logo || side.team?.logos?.[0]?.href),
+        formation: side.formation || '',
+        starters: players.filter((p) => p.starter).sort((a, b) => a.place - b.place),
+        bench: players.filter((p) => !p.starter),
+      };
+    }).sort((a, b) => (a.homeAway === 'home' ? -1 : b.homeAway === 'home' ? 1 : 0));
+    return { announced: teams.some((team) => team.starters.length > 0), teams };
+  });
+}
+
+module.exports = { LEAGUES, getMatches, findMatch, getTeams, getLineups };

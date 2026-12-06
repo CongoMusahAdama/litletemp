@@ -114,6 +114,41 @@ router.get('/messages', async (req, res, next) => {
   }
 });
 
+// The caller's phone records how a call went, so it shows in the chat
+// ("Missed voice call", "Video call · 2:14"). A missed call also pings the partner.
+router.post('/call-log', async (req, res, next) => {
+  try {
+    const kind = req.body.kind === 'video' ? 'video' : 'voice';
+    const outcome = ['missed', 'declined', 'ended'].includes(req.body.outcome) ? req.body.outcome : 'missed';
+    const seconds = outcome === 'ended' ? Math.max(0, Math.min(24 * 3600, Math.round(Number(req.body.seconds) || 0))) : 0;
+    const message = await Message.create({
+      coupleId: req.couple._id,
+      senderId: req.user._id,
+      type: 'call',
+      call: { kind, outcome, seconds },
+      readByPartner: outcome !== 'missed',
+    });
+    const payload = presentMessage(message);
+    const io = getIo();
+    if (io) io.to(`couple:${req.couple._id}`).emit('message:new', payload);
+    if (outcome === 'missed') {
+      const partnerId = [req.couple.partner1, req.couple.partner2]
+        .map((id) => (id ? String(id) : ''))
+        .find((id) => id && id !== String(req.user._id));
+      const partner = partnerId ? await User.findById(partnerId) : null;
+      deliver(partner, {
+        kind: 'call',
+        title: `${kind === 'video' ? '📹' : '📞'} Missed ${kind} call`,
+        body: `${req.user.name || 'Your person'} called you. Tap to call back`,
+        icon: iconFor(req.user),
+      }).catch(() => undefined);
+    }
+    res.status(201).json(payload);
+  } catch (error) {
+    next(error);
+  }
+});
+
 router.post('/messages', async (req, res, next) => {
   try {
     const message = await saveMessage(req.user, req.couple, req.body);

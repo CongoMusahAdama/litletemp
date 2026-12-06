@@ -27,6 +27,8 @@ const userSchema = new mongoose.Schema({
   lastMorningDate: { type: String, default: '' },
   lastAwayDate: { type: String, default: '' },
   lastSeenAt: { type: Date },
+  // Backup typing signal when live updates (Ably) are off.
+  typingUntil: { type: Date },
   tokenVersion: { type: Number, default: 0 },
 }, { timestamps: true });
 

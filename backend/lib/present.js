@@ -81,6 +81,9 @@ function presentMessage(message) {
     read: message.readByPartner,
     viewOnce: message.viewOnce || false,
     viewedByPartner: message.viewedByPartner || false,
+    call: message.type === 'call' && message.call?.kind
+      ? { kind: message.call.kind, outcome: message.call.outcome, seconds: message.call.seconds || 0 }
+      : null,
     reactions: message.isDeleted ? [] : (message.reactions || []).map((item) => ({ userId: item.userId, emoji: item.emoji })),
     time: clock(message.createdAt),
     createdAt: message.createdAt,
