@@ -1,10 +1,11 @@
 .shell {
   position: fixed;
-  top: 0;
+  top: var(--app-top, 0px);
   left: 50%;
   transform: translateX(-50%);
   width: min(100%, 430px);
-  height: 100dvh;
+  /* Visible height (shrinks when the keyboard opens); falls back to 100dvh */
+  height: var(--app-height, 100dvh);
   background: var(--bg-primary);
   display: flex;
   flex-direction: column;

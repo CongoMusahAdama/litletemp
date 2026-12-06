@@ -2062,3 +2062,6 @@
   -webkit-backdrop-filter: blur(14px) saturate(170%);
   backdrop-filter: blur(14px) saturate(170%);
 }
+
+/* Keyboard open: no home-bar gap under the message bar */
+:global(html[data-keyboard="open"]) .inputBar { padding-bottom: 8px; }

@@ -51,6 +51,36 @@ export default function AppShell() {
     };
   }, [user?.id, chatOpen, loadUnread]);
 
+  // Keyboard-aware height: on phones 100dvh ignores the on-screen keyboard, so
+  // size the app to the visible area. The message bar then sits right on top of
+  // the keyboard and the wallpaper fills everything above it, with no gap.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const root = document.documentElement;
+    let frame = 0;
+    const update = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const keyboardOpen = window.innerHeight - vv.height > 120;
+        root.style.setProperty("--app-height", `${Math.round(vv.height)}px`);
+        root.style.setProperty("--app-top", `${Math.round(vv.offsetTop)}px`);
+        root.dataset.keyboard = keyboardOpen ? "open" : "closed";
+      });
+    };
+    update();
+    vv.addEventListener("resize", update);
+    vv.addEventListener("scroll", update);
+    return () => {
+      cancelAnimationFrame(frame);
+      vv.removeEventListener("resize", update);
+      vv.removeEventListener("scroll", update);
+      root.style.removeProperty("--app-height");
+      root.style.removeProperty("--app-top");
+      delete root.dataset.keyboard;
+    };
+  }, []);
+
   useEffect(() => {
     const saved = user?.bubbleColor || localStorage.getItem("lt_bubble") || "";
     applyBubble(saved);
