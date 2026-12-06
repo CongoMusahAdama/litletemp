@@ -6,13 +6,15 @@ import styles from "./ChatTools.module.css";
 import { api, mediaUrl } from "@/lib/api";
 import { clockTime, dayLabel } from "@/lib/chatDates";
 import VoicePlayer from "./VoicePlayer";
+import wallStyles from "./Wallpapers.module.css";
+import { WALLPAPERS } from "@/lib/wallpapers";
 
 type Found = { id: string; text?: string; senderId: string; createdAt: string; type: string; mediaUrl?: string };
 
-export type ToolsView = "menu" | "search" | "media" | "schedule";
+export type ToolsView = "menu" | "search" | "media" | "schedule" | "wallpaper";
 
 export function ChatTools({
-  view, setView, myId, partnerName, onClose, onJump, onOpenMedia, onWallpaper,
+  view, setView, myId, partnerName, onClose, onJump, onOpenMedia, onWallpaper, currentWallpaper, onPickWallpaper,
 }: {
   view: ToolsView;
   setView: (view: ToolsView) => void;
@@ -22,6 +24,8 @@ export function ChatTools({
   onJump: (id: string, createdAt: string) => void;
   onOpenMedia: (url: string, kind: "image" | "video") => void;
   onWallpaper: () => void;
+  currentWallpaper?: string | null;
+  onPickWallpaper?: (id: string) => void;
 }) {
   if (view === "menu") {
     const icons: Record<string, React.ReactNode> = {
@@ -45,7 +49,7 @@ export function ChatTools({
             {item("search", "Search", () => setView("search"))}
             {item("media", "Media", () => setView("media"))}
             {item("schedule", "Schedule a message", () => setView("schedule"))}
-            {item("wallpaper", "Wallpaper", () => { onClose(); onWallpaper(); })}
+            {item("wallpaper", "Wallpaper", () => setView("wallpaper"))}
           </div>
           <button type="button" className={styles.cancel} onClick={onClose}>Cancel</button>
         </div>
@@ -58,12 +62,34 @@ export function ChatTools({
         <button type="button" className={styles.back} onClick={() => setView("menu")} aria-label="Back">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6" /></svg>
         </button>
-        <h2>{view === "search" ? "Search" : view === "media" ? "Shared media" : "Scheduled messages"}</h2>
+        <h2>{view === "search" ? "Search" : view === "media" ? "Shared media" : view === "wallpaper" ? "Wallpaper" : "Scheduled messages"}</h2>
         <button type="button" className={styles.done} onClick={onClose}>Done</button>
       </header>
       {view === "search" && <SearchView myId={myId} partnerName={partnerName} onJump={(id, at) => { onClose(); onJump(id, at); }} />}
       {view === "media" && <MediaView onOpen={onOpenMedia} />}
       {view === "schedule" && <ScheduleView partnerName={partnerName} />}
+      {view === "wallpaper" && (
+        <div className={styles.body}>
+          <div className={styles.wallGrid}>
+            <button type="button" className={styles.wallTile} onClick={() => { onClose(); onWallpaper(); }}>
+              <span className={`${styles.wallPreview} ${styles.wallPhoto}`}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" /><circle cx="9" cy="9" r="1.6" /><path d="M21 15l-5-5L5 21" /></svg>
+              </span>
+              <span className={styles.wallName}>Choose a photo</span>
+            </button>
+            {WALLPAPERS.map((item) => (
+              <button key={item.id} type="button" className={styles.wallTile} onClick={() => { onPickWallpaper?.(item.id); onClose(); }} aria-pressed={currentWallpaper === item.id}>
+                <span className={`${styles.wallPreview} ${wallStyles[item.id]} ${currentWallpaper === item.id ? styles.wallOn : ""}`}>
+                  <i className={styles.wallBubbleIn} /><i className={styles.wallBubbleOut} />
+                  {currentWallpaper === item.id && <b className={styles.wallTick} aria-hidden="true">✓</b>}
+                </span>
+                <span className={styles.wallName}>{item.name}</span>
+              </button>
+            ))}
+          </div>
+          <p className={styles.note}>You both see the same wallpaper. It switches with light and dark mode.</p>
+        </div>
+      )}
     </div>
   );
 }

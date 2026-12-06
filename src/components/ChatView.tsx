@@ -10,6 +10,8 @@ import StickerPanel from "./StickerPanel";
 import { saveStickerFile } from "@/lib/stickers";
 import { useCoupleCall } from "@/hooks/useCoupleCall";
 import { ChatTools, type ToolsView } from "./ChatTools";
+import wallStyles from "./Wallpapers.module.css";
+import { presetOf } from "@/lib/wallpapers";
 import { showHomeBadge } from "@/lib/badge";
 import { noteAudio, playMessageNote, playReceivePop, playSendTick } from "@/lib/note";
 import StreakScreen from "./StreakScreen";
@@ -170,6 +172,9 @@ export default function ChatView({ onBack }: Props) {
 
   // Wallpaper state
   const [wallpaper, setWallpaper] = useState<string | null>(null);
+  // What the couple chose: "" (doodles), "preset:<id>", or an uploaded photo.
+  const [wallpaperValue, setWallpaperValue] = useState("");
+  const preset = presetOf(wallpaperValue);
 
   // Message Actions state
   const [contextMenu, setContextMenu] = useState<{ msgId: string, anchor: MenuAnchor | null, isMe: boolean, width: number, height: number } | null>(null);
@@ -453,11 +458,21 @@ export default function ChatView({ onBack }: Props) {
 
   useEffect(() => {
     wallpaperTried.current = false;
-    setWallpaper(couple?.wallpaperUrl ? mediaUrl(couple.wallpaperUrl) : null);
+    const value = couple?.wallpaperUrl || "";
+    setWallpaperValue(value);
+    setWallpaper(value && !value.startsWith("preset:") ? mediaUrl(value) : null);
   }, [couple?.wallpaperUrl]);
 
+  const pickPreset = (id: string) => {
+    setWallpaperValue(`preset:${id}`);
+    setWallpaper(null);
+    api("/api/me/couple", { method: "PATCH", body: JSON.stringify({ wallpaperUrl: `preset:${id}` }) })
+      .then(() => refresh())
+      .catch(() => undefined);
+  };
+
   const repairWallpaper = () => {
-    if (wallpaperTried.current || !couple?.wallpaperUrl) {
+    if (wallpaperTried.current || !couple?.wallpaperUrl || couple.wallpaperUrl.startsWith("preset:")) {
       setWallpaper(null);
       return;
     }
@@ -624,8 +639,10 @@ export default function ChatView({ onBack }: Props) {
     if (!file) return;
     try {
       const uploaded = await uploadFile(file);
+      setWallpaperValue(uploaded.url);
       setWallpaper(mediaUrl(uploaded.url));
       await api("/api/me/couple", { method: "PATCH", body: JSON.stringify({ wallpaperUrl: uploaded.url }) });
+      refresh().catch(() => undefined);
     } catch {
       setWallpaper(URL.createObjectURL(file));
     }
@@ -975,7 +992,7 @@ export default function ChatView({ onBack }: Props) {
     <PartnerOnlineContext.Provider value={partnerOnline}>
     <div
       ref={rootRef}
-      className={styles.chatView}
+      className={`${styles.chatView} ${preset ? wallStyles[preset] : ""}`}
       onTouchStart={onSwipeStart}
       onTouchMove={onSwipeMove}
       onTouchEnd={onSwipeEnd}
@@ -1946,6 +1963,8 @@ export default function ChatView({ onBack }: Props) {
           onJump={(id, at) => { void jumpTo(id, at); }}
           onOpenMedia={(url, kind) => setViewer({ url, kind })}
           onWallpaper={() => wallpaperInputRef.current?.click()}
+          currentWallpaper={preset}
+          onPickWallpaper={pickPreset}
         />
       )}
 

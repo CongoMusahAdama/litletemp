@@ -137,7 +137,8 @@ router.patch('/couple', requireCouple, async (req, res, next) => {
     }
     if (req.body.wallpaperUrl !== undefined) {
       const next = String(req.body.wallpaperUrl || '');
-      req.couple.wallpaperUrl = next ? bareUpload(next) : '';
+      // A built-in wallpaper ("preset:doodle") or an uploaded photo.
+      req.couple.wallpaperUrl = /^preset:[a-z0-9-]{1,24}$/.test(next) ? next : (next ? bareUpload(next) : '');
       if (next && !req.couple.wallpaperUrl) return res.status(400).json({ error: 'That photo could not be saved' });
     }
     await req.couple.save();

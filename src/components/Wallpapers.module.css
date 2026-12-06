@@ -1,0 +1,22 @@
+/* Built-in chat wallpapers. Each has a light and a dark look. */
+.doodle.doodle {
+  background-color: var(--chat-doodle-bg);
+  background-image: var(--chat-doodle);
+  background-size: 240px 240px;
+  background-repeat: repeat;
+}
+.blush.blush { background: linear-gradient(165deg, #ffe1ee 0%, #fff4f1 100%); }
+.lavender.lavender { background: linear-gradient(165deg, #ece4ff 0%, #fbf7ff 100%); }
+.ocean.ocean { background: linear-gradient(165deg, #d7ecff 0%, #f2f9ff 100%); }
+.mint.mint { background: linear-gradient(165deg, #dcf5ea 0%, #f6fffb 100%); }
+.sunset.sunset { background: linear-gradient(165deg, #ffe0c7 0%, #ffd1e2 100%); }
+.midnight.midnight { background: linear-gradient(165deg, #1c1f3a 0%, #2b1a33 100%); }
+.plain.plain { background: var(--bg-chat); }
+
+/* Dark mode: same colours, deep and quiet so bubbles stay easy to read */
+:global([data-theme="dark"]) .blush.blush { background: linear-gradient(165deg, #2a1420 0%, #140c10 100%); }
+:global([data-theme="dark"]) .lavender.lavender { background: linear-gradient(165deg, #1e1830 0%, #100d17 100%); }
+:global([data-theme="dark"]) .ocean.ocean { background: linear-gradient(165deg, #0f1d2c 0%, #0a1017 100%); }
+:global([data-theme="dark"]) .mint.mint { background: linear-gradient(165deg, #0f2219 0%, #09120e 100%); }
+:global([data-theme="dark"]) .sunset.sunset { background: linear-gradient(165deg, #2c1a10 0%, #2a0f1b 100%); }
+:global([data-theme="dark"]) .midnight.midnight { background: linear-gradient(165deg, #0d0f1f 0%, #150b1a 100%); }

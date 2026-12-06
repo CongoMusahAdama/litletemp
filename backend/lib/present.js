@@ -104,7 +104,7 @@ function presentCouple(couple, viewer) {
     anniversary: couple.anniversary,
     currentStreak: couple.currentStreak,
     bestStreak: Math.max(couple.bestStreak || 0, couple.currentStreak || 0),
-    wallpaperUrl: publicMedia(couple.wallpaperUrl || ''),
+    wallpaperUrl: String(couple.wallpaperUrl || '').startsWith('preset:') ? couple.wallpaperUrl : publicMedia(couple.wallpaperUrl || ''),
     partnerId: partnerId || null,
   };
 }
