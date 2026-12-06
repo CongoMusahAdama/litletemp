@@ -596,7 +596,8 @@ export default function MoreTab() {
         {/* Profile card */}
         <div className={styles.pcard}>
           <div className={styles.pcardTop}>
-            <span className={styles.pcardKicker}>Your<br />profile</span>
+            <span className={styles.pcardKicker}>Our<br />profile</span>
+            <div className={styles.coupleAvatars}>
             <div className={styles.heroAvatarWrap}>
               <button type="button" className={styles.heroAvatarBtn} onClick={() => setViewAvatar(true)} aria-label="View your profile picture">
                 <img
@@ -612,6 +613,14 @@ export default function MoreTab() {
                   <circle cx="12" cy="13" r="4" />
                 </svg>
               </button>
+            </div>
+            {partner && (
+              <img
+                className={styles.partnerAvatar}
+                src={partner.avatarUrl ? thumbUrl(mediaUrl(partner.avatarUrl), 256) : `https://ui-avatars.com/api/?name=${encodeURIComponent(shownName(partner, "Us"))}&background=FF4081&color=fff&size=160&bold=true`}
+                alt={shownName(partner, "Your person")}
+              />
+            )}
             </div>
             <span className={styles.pcardStat}>
               <strong>🔥 {couple?.currentStreak ?? 0}</strong>
@@ -635,8 +644,8 @@ export default function MoreTab() {
             document.body,
           )}
           <button type="button" className={styles.pcardName} onClick={() => setIsEditing(true)} aria-label="Edit profile">
-            <h2>{name}</h2>
-            <p>{username}{partner ? ` · with ${shownName(partner, "your person")}` : ""}</p>
+            <h2>{partner ? `${name} & ${shownName(partner, "you")}` : name}</h2>
+            <p>{username} · {partner ? "Together 💞" : "Waiting for your person"}</p>
           </button>
           <div className={styles.pcardFoot}>
             <span>Notifications</span>
@@ -652,40 +661,23 @@ export default function MoreTab() {
           </div>
         </div>
 
-        {/* Two cards: our space + your person */}
-        <div className={styles.pduo}>
-          <div className={styles.pspace}>
-            <button type="button" className={styles.pspaceTop} onClick={() => openPanel("play")}>
-              <span>
-                <strong>Play together</strong>
-                <small>Games for the two of you</small>
-              </span>
-              <i className={styles.pplus} aria-hidden="true">+</i>
-            </button>
-            <div className={styles.pchips}>
-              <button type="button" onClick={() => openPanel("favourites")}><b>{stats.memories}</b><small>Memories</small></button>
-              <button type="button" onClick={() => openPanel("bucket")}><b>{stats.bucket}</b><small>Bucket list</small></button>
-            </div>
-            <button type="button" className={styles.pdays} onClick={() => openPanel("anniversary")}>
-              💞 {stats.daysToGo === null || stats.daysToGo === undefined ? "Set our day" : stats.daysToGo === 0 ? "It's our day!" : `${stats.daysToGo} days to our day`}
-            </button>
-          </div>
-          <div className={styles.pperson}>
-            <span className={styles.ppersonTitle}>Your person</span>
-            {partner ? (
-              <>
-                <img
-                  className={styles.ppersonAvatar}
-                  src={partner.avatarUrl ? thumbUrl(mediaUrl(partner.avatarUrl), 256) : `https://ui-avatars.com/api/?name=${encodeURIComponent(shownName(partner, "Us"))}&background=FF4081&color=fff&size=160&bold=true`}
-                  alt=""
-                />
-                <strong>{shownName(partner, "Your person")}</strong>
-                <small>{partner.favoriteTeam?.name ? `⚽ ${partner.favoriteTeam.name}` : "Paired with you 💞"}</small>
-              </>
-            ) : (
-              <small>Waiting for your partner to join</small>
-            )}
-          </div>
+        {/* Big, easy-to-find buttons: games and football */}
+        <div className={styles.quick}>
+          <button type="button" className={`${styles.quickTile} ${styles.quickPlay}`} onClick={() => openPanel("play")}>
+            <span className={styles.quickIcon} aria-hidden="true">🎲</span>
+            <strong>Play</strong>
+            <small>11 games for two</small>
+          </button>
+          <button type="button" className={`${styles.quickTile} ${styles.quickBall}`} onClick={() => openPanel("football")}>
+            <span className={styles.quickIcon} aria-hidden="true">⚽</span>
+            <strong>Football</strong>
+            <small>Matches, bets & lineups</small>
+          </button>
+        </div>
+        <div className={styles.pchips3}>
+          <button type="button" onClick={() => openPanel("favourites")}><b>{stats.memories}</b><small>Memories</small></button>
+          <button type="button" onClick={() => openPanel("bucket")}><b>{stats.bucket}</b><small>Bucket list</small></button>
+          <button type="button" onClick={() => openPanel("anniversary")}><b>{stats.daysToGo ?? "—"}</b><small>Days to our day</small></button>
         </div>
 
         {/* Menu */}
