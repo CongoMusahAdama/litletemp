@@ -108,7 +108,7 @@
 .heroTitle {
   font-size: 20px;
   font-weight: 700;
-  color: #1a1a1a;
+  color: var(--text-primary);
   line-height: 1.3;
   margin-bottom: 24px;
   letter-spacing: -0.3px;
@@ -131,8 +131,8 @@
 }
 
 .heroBtnIcon {
-  background: #fff;
-  color: #1a1a1a;
+  background: var(--bg-card);
+  color: var(--text-primary);
   width: 24px;
   height: 24px;
   border-radius: 50%;
@@ -353,7 +353,7 @@
   margin-bottom: 20px;
   line-height: 1.7;
 }
-.modalBody:focus { background: #FDF2F8; }
+.modalBody:focus { background: var(--brand-subtle); }
 
 .modalSave {
   width: 100%;
@@ -614,7 +614,7 @@ button.wishlistItem:active { transform: scale(0.98); }
   font-weight: 700;
   padding: 4px 12px;
   border-radius: 100px;
-  background: #FCE7F3;
+  background: var(--pink-tint);
   color: #9D174D;
 }
 
@@ -707,7 +707,7 @@ button.wishlistItem:active { transform: scale(0.98); }
 .entryDelete:active { transform: scale(0.92); }
 .entryEdit svg,
 .entryDelete svg { width: 17px; height: 17px; }
-.entryEdit { background: #f3f4f6; color: #111; }
+.entryEdit { background: #f3f4f6; color: var(--text-primary); }
 .entryDelete { background: #FEE2E2; color: #DC2626; }
 
 .confirmRow {
@@ -739,7 +739,7 @@ button.wishlistItem:active { transform: scale(0.98); }
   justify-content: center;
   cursor: pointer;
 }
-.confirmCancel { background: #fff; color: #111; }
+.confirmCancel { background: var(--bg-card); color: var(--text-primary); }
 .confirmDelete { background: #DC2626; color: #fff; }
 .confirmCancel:disabled,
 .confirmDelete:disabled { opacity: 0.7; }
@@ -778,7 +778,7 @@ button.wishlistItem:active { transform: scale(0.98); }
 
 :global([data-theme="dark"]) .filterActive {
   background: var(--brand);
-  color: #1a1a1a;
+  color: var(--text-primary);
 }
 
 :global([data-theme="dark"]) .modal,

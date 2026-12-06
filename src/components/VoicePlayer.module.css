@@ -48,7 +48,7 @@
 }
 .barPlayed { background: #FF4081; }
 .voiceMine .bar { background: rgba(0, 0, 0, 0.25); }
-.voiceMine .barPlayed { background: #fff; }
+.voiceMine .barPlayed { background: var(--bg-card); }
 
 .waveKnob {
   position: absolute;
@@ -61,7 +61,7 @@
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
   pointer-events: none;
 }
-.voiceMine .waveKnob { background: #fff; }
+.voiceMine .waveKnob { background: var(--bg-card); }
 
 .voiceMeta { display: flex; align-items: center; gap: 8px; }
 
@@ -91,7 +91,7 @@
   height: 44px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: #FCE7F3;
+  background: var(--pink-tint);
   transition: box-shadow 0.3s ease;
 }
 .voiceAvatar img,
@@ -124,6 +124,6 @@
   justify-content: center;
 }
 .voiceMicBadge svg { width: 11px; height: 11px; }
-.voiceMine .voiceMicBadge { border-color: var(--bubble-out, #FF4081); background: #fff; color: #FF4081; }
+.voiceMine .voiceMicBadge { border-color: var(--bubble-out, #FF4081); background: var(--bg-card); color: #FF4081; }
 .voiceMicHeard { background: #3b82f6; }
 .voiceMine .voiceMicHeard { color: #3b82f6; }

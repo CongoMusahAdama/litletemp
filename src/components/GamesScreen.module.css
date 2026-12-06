@@ -58,7 +58,7 @@
   margin-bottom: 12px;
   display: flex;
   align-items: stretch;
-  color: #1a1a1a;
+  color: var(--text-primary);
   overflow: hidden;
 }
 
@@ -155,7 +155,7 @@
 
 .choiceOn {
   background: #FF4081;
-  color: #1a1a1a;
+  color: var(--text-primary);
 }
 
 .choice:disabled { opacity: 1; }
@@ -203,7 +203,7 @@
 
 .turnCard {
   background: #FF4081;
-  color: #1a1a1a;
+  color: var(--text-primary);
   border-radius: 28px;
   padding: 28px 22px;
   min-height: 280px;
@@ -239,7 +239,7 @@
   margin-left: 10px;
   padding: 2px 8px;
   border-radius: 100px;
-  background: #FCE7F3;
+  background: var(--pink-tint);
   color: #BE185D;
   font-size: 11px;
   letter-spacing: 0;
@@ -264,7 +264,7 @@
 }
 .answerBubble strong { display: block; font-size: 12px; margin-bottom: 2px; color: #FF4081; }
 .answerBubble p { font-size: 15px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
-.answerMine { align-self: flex-end; background: #FCE7F3; color: #1a1a1a; }
+.answerMine { align-self: flex-end; background: var(--pink-tint); color: var(--text-primary); }
 
 @keyframes bubbleIn {
   from { opacity: 0; transform: translateY(6px); }
@@ -418,7 +418,7 @@
 .todTruth { background: linear-gradient(150deg, #7c3aed, #c084fc); }
 .todDare { background: linear-gradient(150deg, #be123c, #FF4081); }
 
-.todCardTruth { background: linear-gradient(150deg, #ede9fe, #c4b5fd); color: #1a1a1a; }
+.todCardTruth { background: linear-gradient(150deg, #ede9fe, #c4b5fd); color: var(--text-primary); }
 .todCardDare { background: linear-gradient(150deg, #FF4081, #be123c); color: #fff; }
 
 .replyMedia {

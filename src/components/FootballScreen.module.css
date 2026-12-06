@@ -90,7 +90,7 @@ button.fan { cursor: pointer; }
   width: 72px;
   height: 72px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--bg-card);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -214,7 +214,7 @@ button.fan { cursor: pointer; }
 }
 .filters button img { object-fit: contain; }
 .filters .filterOn { background: #14603d; border-color: #14603d; color: #fff; }
-.filters .filterOn img { background: #fff; border-radius: 50%; padding: 1px; }
+.filters .filterOn img { background: var(--bg-card); border-radius: 50%; padding: 1px; }
 
 .note { text-align: center; color: var(--text-secondary); font-size: 14px; padding: 30px 10px; line-height: 1.5; }
 
@@ -313,7 +313,7 @@ button.fan { cursor: pointer; }
   width: 54px;
   height: 54px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--bg-card);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -378,7 +378,7 @@ button.fan { cursor: pointer; }
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--bg-card);
   animation: livePulse 1.1s ease-in-out infinite;
 }
 @keyframes livePulse { 50% { opacity: 0.25; } }
@@ -406,7 +406,7 @@ button.fan { cursor: pointer; }
   justify-content: space-between;
   gap: 8px;
   padding: 0 14px;
-  background: #FCE7F3;
+  background: var(--pink-tint);
   color: #9D174D;
   font-size: 13px;
   font-weight: 700;
@@ -500,7 +500,7 @@ button.fan { cursor: pointer; }
   margin: 0 14px 14px;
   padding: 12px 14px;
   border-radius: 16px;
-  background: linear-gradient(135deg, #FFF0F7, #FCE7F3);
+  background: var(--pink-tint);
   color: #9D174D;
   font-size: 14px;
   font-weight: 800;
@@ -588,7 +588,7 @@ button.fan { cursor: pointer; }
   font-weight: 700;
   opacity: 0.9;
 }
-.sheetLeague img { background: #fff; border-radius: 50%; padding: 1px; }
+.sheetLeague img { background: var(--bg-card); border-radius: 50%; padding: 1px; }
 
 .sheetTitle { font-size: 21px; font-weight: 800; text-align: center; margin: 2px 0 14px; }
 
@@ -616,7 +616,7 @@ button.fan { cursor: pointer; }
   width: 66px;
   height: 66px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--bg-card);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -789,7 +789,7 @@ button.fan { cursor: pointer; }
 }
 .teamOption:active { transform: scale(0.95); }
 .teamOption span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.teamOptionOn { border-color: #FF4081; background: #FCE7F3; }
+.teamOptionOn { border-color: #FF4081; background: var(--pink-tint); }
 
 .crest { object-fit: contain; flex-shrink: 0; }
 .crestBlank {

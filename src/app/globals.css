@@ -14,9 +14,15 @@
   --bg-secondary: #ffffff;
   --bg-card: #ffffff;
   --bg-elevated: #ffffff;
-  --bg-input: #F5EFE6;        /* Slightly warm grey for inputs */
-  --bg-app: #FFF0F7;
-  --bg-chat: #efeae2;
+  --bg-input: #F3F3F5;        /* Neutral light grey for inputs */
+  --bg-app: #ffffff;          /* Light theme is truly white; pink is for accents */
+  --bg-chat: #F7F7F8;
+  /* Soft pink for highlights (chips, my answers, selected items) */
+  --pink-tint: #FCE7F3;
+  --pink-tint-strong: #FBCFE8;
+  /* "Ink": outlines and black buttons in the cartoon style; flips in dark mode */
+  --ink: #1a1a1a;
+  --on-ink: #ffffff;
   --bg-header: rgba(255, 255, 255, 0.94);
   --bubble-in: #ffffff;
   color-scheme: light;
@@ -70,7 +76,15 @@
   --nav-bg: rgba(26, 26, 26, 0.92);
   --nav-border: rgba(255, 255, 255, 0.08);
   --nav-text: #ffffff;
-  --nav-active-bg: rgba(255, 255, 255, 0.1);
+  --nav-active-bg: rgba(255, 64, 129, 0.16);
+
+  /* Pink accents that suit a dark background */
+  --brand-subtle: rgba(255, 64, 129, 0.12);
+  --brand-light: rgba(255, 64, 129, 0.28);
+  --pink-tint: rgba(255, 64, 129, 0.18);
+  --pink-tint-strong: rgba(255, 64, 129, 0.3);
+  --ink: #f2f2f2;
+  --on-ink: #111111;
 }
 
 *, *::before, *::after {

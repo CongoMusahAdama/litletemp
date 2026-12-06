@@ -79,7 +79,7 @@
   font-size: 13px;
   font-weight: 700;
   color: #BE185D;
-  background: #FCE7F3;
+  background: var(--pink-tint);
   border-radius: 14px;
   padding: 10px 12px;
   margin-bottom: 12px;
@@ -133,7 +133,7 @@
 .answer strong { display: block; font-size: 12px; margin-bottom: 4px; }
 .answer p { font-size: 15px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 
-.answerMine { background: #FCE7F3; color: #1a1a1a; align-self: flex-end; max-width: 90%; }
+.answerMine { background: var(--pink-tint); color: var(--text-primary); align-self: flex-end; max-width: 90%; }
 .answerTheirs { background: var(--bg-input); align-self: flex-start; max-width: 90%; animation: reveal 0.4s ease; }
 .answerWaiting { background: var(--bg-input); color: var(--text-secondary); align-self: flex-start; max-width: 90%; font-style: italic; }
 

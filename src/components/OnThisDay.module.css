@@ -65,7 +65,7 @@
   padding: 14px;
   text-align: left;
   background: linear-gradient(160deg, #FFE4F1, #FF9EC4);
-  color: #1a1a1a;
+  color: var(--text-primary);
 }
 .coverText span { font-size: 26px; }
 .coverText p {
@@ -127,7 +127,7 @@
   font-size: 12px;
   font-weight: 800;
   color: #BE185D;
-  background: #FCE7F3;
+  background: var(--pink-tint);
   padding: 5px 12px;
   border-radius: 100px;
   margin-bottom: 12px;

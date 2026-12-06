@@ -227,7 +227,7 @@
   transition: all 0.2s ease;
 }
 .iconBtn svg { width: 20px; height: 20px; }
-.iconBtn:active { background: #f3f4f6; color: #1a1a1a; }
+.iconBtn:active { background: #f3f4f6; color: var(--text-primary); }
 
 .micScrim {
   position: absolute;
@@ -272,7 +272,7 @@
   border-radius: 999px;
   padding: 14px 16px;
   background: #FF4081;
-  color: #1a1a1a;
+  color: var(--text-primary);
 }
 
 .micLater {
@@ -506,7 +506,7 @@
 }
 
 .previewSend {
-  color: #1a1a1a !important;
+  color: var(--text-primary) !important;
   background: #FF4081;
   border-radius: 100px;
   padding: 10px 22px !important;
@@ -601,7 +601,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #1a1a1a;
+  color: var(--text-primary);
   flex-shrink: 0;
 }
 
@@ -829,7 +829,7 @@
 .emojiToggleOn { color: var(--text-primary); background: var(--bg-input); }
 
 .emojiPanel {
-  background: #fff;
+  background: var(--bg-card);
   border-top: 1px solid rgba(0,0,0,0.06);
   padding: 8px 10px 4px;
 }
@@ -873,7 +873,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #1a1a1a;
+  color: var(--text-primary);
   flex-shrink: 0;
   transition: transform 0.15s;
   box-shadow: 0 4px 12px rgba(255, 64, 129,0.35);
@@ -889,7 +889,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #1a1a1a;
+  color: var(--text-primary);
   flex-shrink: 0;
   transition: transform 0.15s;
   box-shadow: 0 4px 12px rgba(255, 64, 129,0.35);
@@ -1031,8 +1031,8 @@
 .controlBtn svg { width: 28px; height: 28px; }
 
 .controlBtnActive {
-  background: #fff;
-  color: #1a1a1a;
+  background: var(--bg-card);
+  color: var(--text-primary);
 }
 
 .endCallBtn {
@@ -1229,7 +1229,7 @@
   height: 40px;
   flex-shrink: 0;
   border-radius: 12px;
-  background: #FCE7F3;
+  background: var(--pink-tint);
   color: #E91E63;
   display: flex;
   align-items: center;
@@ -1478,7 +1478,7 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: #FCE7F3;
+  background: var(--pink-tint);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1617,7 +1617,7 @@
 .callOverlayVideo .controlBtn { width: 58px; height: 58px; background: rgba(255, 255, 255, 0.22); }
 .callOverlayVideo .controlBtn svg { width: 24px; height: 24px; }
 .callOverlayVideo .endCallBtn { width: 68px; height: 68px; background: #ef4444; }
-.callOverlayVideo .controlBtnActive { background: #fff; color: #1a1a1a; }
+.callOverlayVideo .controlBtnActive { background: var(--bg-card); color: var(--text-primary); }
 
 .callHint {
   font-size: 11px;
@@ -1949,7 +1949,7 @@
 }
 .recapBanner .dailyBannerIcon { background: rgba(255, 255, 255, 0.14); }
 .recapBanner .dailyBannerCopy strong { color: #c4b5fd; }
-.recapBanner .dailyBannerGo { background: #fff; color: #312e81; }
+.recapBanner .dailyBannerGo { background: var(--bg-card); color: #312e81; }
 
 /* Narrow phones: tighten the composer so every button fits */
 @media (max-width: 380px) {

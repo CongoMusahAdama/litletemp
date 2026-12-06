@@ -163,7 +163,7 @@
   flex-shrink: 0;
   cursor: pointer;
 }
-.onceOn { background: #fff; color: #111; }
+.onceOn { background: var(--bg-card); color: var(--text-primary); }
 
 .send {
   flex: 1;

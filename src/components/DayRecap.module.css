@@ -79,7 +79,7 @@
   font-weight: 700;
   cursor: pointer;
 }
-.tabs .tabOn { background: #fff; color: #312e81; }
+.tabs .tabOn { background: var(--bg-card); color: #312e81; }
 
 .body { padding: 18px 20px calc(26px + env(safe-area-inset-bottom)); }
 
@@ -108,7 +108,7 @@
 .mood small { font-size: 10.5px; font-weight: 700; }
 .moodFace { width: 40px; height: 40px; display: block; filter: grayscale(0.4); opacity: 0.8; transition: all 0.15s ease; }
 .moodFace svg { width: 100%; height: 100%; }
-.moodOn { border-color: #FF4081; background: #FCE7F3; color: #BE185D; transform: translateY(-2px); }
+.moodOn { border-color: #FF4081; background: var(--pink-tint); color: #BE185D; transform: translateY(-2px); }
 .moodOn .moodFace { filter: none; opacity: 1; transform: scale(1.12); }
 
 .input {
@@ -190,7 +190,7 @@
   margin-bottom: 10px;
   animation: reveal 0.35s ease;
 }
-.entryMine { background: #FCE7F3; color: #1a1a1a; }
+.entryMine { background: var(--pink-tint); color: var(--text-primary); }
 @keyframes reveal { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 
 .entryHead { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }

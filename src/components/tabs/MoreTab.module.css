@@ -57,7 +57,7 @@
   transition: background 0.2s;
   font-family: 'Sora', sans-serif;
 }
-.saveBtn:active { background: #FFF0F7; }
+.saveBtn:active { background: var(--bg-app); }
 
 /* ── Scroll area ── */
 .scrollArea {
@@ -445,7 +445,7 @@
 
 .dayCount {
   margin: 16px 0 6px;
-  color: #1a1a1a;
+  color: var(--text-primary);
   font-size: 28px;
   font-weight: 800;
   letter-spacing: -0.6px;
@@ -530,4 +530,4 @@
   font-size: 16px;
   line-height: 1;
 }
-.bubbleLock small { font-size: 10px; font-weight: 800; color: #1a1a1a; margin-top: 2px; }
+.bubbleLock small { font-size: 10px; font-weight: 800; color: var(--text-primary); margin-top: 2px; }

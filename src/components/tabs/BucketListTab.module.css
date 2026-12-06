@@ -61,7 +61,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #1a1a1a;
+  color: var(--text-primary);
   box-shadow: 0 4px 14px rgba(255, 64, 129, 0.3);
   transition: transform 0.15s;
 }
@@ -96,7 +96,7 @@
 
 .catActive {
   background: var(--brand);
-  color: #1a1a1a;
+  color: var(--text-primary);
   border-color: var(--brand);
 }
 
@@ -122,7 +122,7 @@
 
 .addFirstBtn {
   background: var(--brand);
-  color: #1a1a1a;
+  color: var(--text-primary);
   font-size: 14px;
   font-weight: 700;
   padding: 12px 28px;
@@ -155,7 +155,7 @@
   cursor: pointer;
   transition: all 0.2s ease;
 }
-.checkbox svg { width: 16px; height: 16px; color: #1a1a1a; opacity: 0; }
+.checkbox svg { width: 16px; height: 16px; color: var(--text-primary); opacity: 0; }
 .checkbox.checked {
   background: var(--brand);
   border-color: var(--brand);
@@ -197,8 +197,8 @@
   flex-shrink: 0;
 }
 .cat-travel { background: #DBEAFE; color: #3B82F6; }
-.cat-date { background: #FCE7F3; color: #E91E63; }
-.cat-memory { background: #FCE7F3; color: #E91E63; }
+.cat-date { background: var(--pink-tint); color: #E91E63; }
+.cat-memory { background: var(--pink-tint); color: #E91E63; }
 .cat-journal { background: #EDE9FE; color: #8B5CF6; }
 .cat-personal { background: #D1FAE5; color: #10B981; }
 
@@ -342,7 +342,7 @@
   padding: 16px;
   border-radius: 100px;
   background: var(--brand);
-  color: #1a1a1a;
+  color: var(--text-primary);
   font-size: 16px;
   font-weight: 700;
   font-family: 'Sora', sans-serif;

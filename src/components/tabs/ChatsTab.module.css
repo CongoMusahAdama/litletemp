@@ -281,7 +281,7 @@
 
 .viewerSend svg, .viewerHeart svg { width: 22px; height: 22px; }
 
-.viewerHeartOn { color: #fb7185; background: #fff; }
+.viewerHeartOn { color: #fb7185; background: var(--bg-card); }
 
 .viewerHeart span {
   position: absolute;
@@ -651,7 +651,7 @@
   height: 34px;
   padding: 0 14px;
   border-radius: 100px;
-  background: #fff;
+  background: var(--bg-card);
   color: #312e81;
   font-size: 13px;
   font-weight: 800;

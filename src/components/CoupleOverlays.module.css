@@ -86,7 +86,7 @@
 .primary,
 .moodCard form button {
   background: var(--brand);
-  color: #1a1a1a;
+  color: var(--text-primary);
 }
 
 .primary {

@@ -93,7 +93,7 @@
   height: 40px;
   flex-shrink: 0;
   border-radius: 12px;
-  background: #FCE7F3;
+  background: var(--pink-tint);
   color: #BE185D;
   display: flex;
   align-items: center;

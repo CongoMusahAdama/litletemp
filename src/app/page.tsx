@@ -30,7 +30,7 @@ export default function Home() {
 
   if (!user && offline) {
     return (
-      <main style={{ minHeight: "100dvh", display: "grid", placeItems: "center", padding: 24, textAlign: "center", background: "#FFE4F1", color: "#1a1a1a" }}>
+      <main style={{ minHeight: "100dvh", display: "grid", placeItems: "center", padding: 24, textAlign: "center", background: "var(--bg-app)", color: "var(--text-primary)" }}>
         <div>
           <h1 style={{ fontSize: 32, letterSpacing: "-0.04em" }}>Still connecting</h1>
           <p style={{ margin: "12px 0 20px" }}>Your bond is safe. The server is waking up.</p>
