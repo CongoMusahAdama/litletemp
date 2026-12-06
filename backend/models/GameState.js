@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const mongoose = require('../lib/pg/mongoose');
 
 const gameStateSchema = new mongoose.Schema({
   coupleId: { type: String, required: true, unique: true },

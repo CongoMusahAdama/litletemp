@@ -14,8 +14,8 @@ if (!process.env.JWT_SECRET) {
   log('error', 'JWT_SECRET is missing');
   process.exit(1);
 }
-if (!process.env.MONGO_URI) {
-  log('error', 'MONGO_URI is missing');
+if (!process.env.DATABASE_URL) {
+  log('error', 'DATABASE_URL is missing');
   process.exit(1);
 }
 

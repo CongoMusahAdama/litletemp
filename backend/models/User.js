@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const mongoose = require('../lib/pg/mongoose');
 const { publicMedia } = require('../lib/present');
 
 const userSchema = new mongoose.Schema({

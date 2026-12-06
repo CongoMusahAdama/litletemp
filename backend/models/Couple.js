@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const mongoose = require('../lib/pg/mongoose');
 
 const coupleSchema = new mongoose.Schema({
   partner1: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },

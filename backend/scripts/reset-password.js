@@ -1,9 +1,10 @@
 // Admin tool: list accounts or reset someone's password.
 //   node scripts/reset-password.js                 -> list every account
 //   node scripts/reset-password.js "Name" newpass  -> set a new password for Name
-// Reads MONGO_URI from backend/.env. The person can change it later in the app.
+// Reads DATABASE_URL (Neon) from backend/.env. The person must choose their own
+// password next time they open the app.
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
-const mongoose = require('mongoose');
+const { connect, close } = require('../lib/pg/client');
 const bcrypt = require('bcryptjs');
 const User = require('../models/User');
 
@@ -13,7 +14,7 @@ function escapeRegex(value) {
 
 async function main() {
   const [name, password] = process.argv.slice(2);
-  await mongoose.connect(process.env.MONGO_URI, { serverSelectionTimeoutMS: 10000 });
+  await connect();
 
   if (!name) {
     const users = await User.find({}).sort({ name: 1 });
@@ -39,4 +40,4 @@ async function main() {
 
 main()
   .catch((error) => { console.error(error.message); process.exitCode = 1; })
-  .finally(() => mongoose.disconnect());
+  .finally(() => close());

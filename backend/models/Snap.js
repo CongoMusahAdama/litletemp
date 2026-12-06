@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const mongoose = require('../lib/pg/mongoose');
 
 // A snap saved to someone's Memories (like Snapchat Memories). Private to its author.
 const snapSchema = new mongoose.Schema({

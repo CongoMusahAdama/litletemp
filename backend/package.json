@@ -26,6 +26,7 @@
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.11.1",
     "multer": "^2.4.0",
+    "pg": "8.13.1",
     "web-push": "^3.6.7"
   }
 }

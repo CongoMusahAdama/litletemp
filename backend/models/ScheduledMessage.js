@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const mongoose = require('../lib/pg/mongoose');
 
 // A text message written now and sent later (birthdays, midnight surprises).
 const scheduledSchema = new mongoose.Schema({

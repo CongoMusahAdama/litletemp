@@ -1,6 +1,6 @@
 const express = require('express');
 const cors = require('cors');
-const mongoose = require('mongoose');
+const mongoose = require('./lib/pg/mongoose');
 
 const authRoutes = require('./routes/auth');
 const meRoutes = require('./routes/me');
@@ -58,6 +58,12 @@ function createApp() {
       }
       const doc = await Upload.findOne({ filename });
       if (!doc) return res.status(404).end();
+      // Moved to Vercel Blob: send the phone there (and let it cache the jump).
+      if (doc.url) {
+        res.set('Cache-Control', 'private, max-age=604800');
+        return res.redirect(302, doc.url);
+      }
+      if (!doc.data) return res.status(404).end();
       res.set('Content-Type', doc.contentType);
       // A filename's bytes never change, so the phone can keep it.
       res.set('Cache-Control', 'private, max-age=604800, immutable');

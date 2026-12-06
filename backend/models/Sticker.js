@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const mongoose = require('../lib/pg/mongoose');
 
 // A sticker saved to the couple's shared collection (like WhatsApp's saved stickers).
 const stickerSchema = new mongoose.Schema({

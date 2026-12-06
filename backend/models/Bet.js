@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const mongoose = require('../lib/pg/mongoose');
 
 // A couple's friendly bet on one match. No money: the loser owes the winner's prize.
 const betSchema = new mongoose.Schema({

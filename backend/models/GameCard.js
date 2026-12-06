@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const mongoose = require('../lib/pg/mongoose');
 const { KINDS } = require('../lib/gameDecks');
 
 // A card a couple wrote for one of the games.

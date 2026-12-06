@@ -1,6 +1,6 @@
 // Push reminders for your favourite team: one a day before kickoff and one
 // 15 minutes before. Run often (every 5 minutes) via /api/cron/matches.
-const mongoose = require('mongoose');
+const mongoose = require('./pg/mongoose');
 const User = require('../models/User');
 const { getMatches } = require('./football');
 const { deliver } = require('./push');

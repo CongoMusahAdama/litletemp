@@ -1,5 +1,5 @@
 const webpush = require('web-push');
-const mongoose = require('mongoose');
+const mongoose = require('./pg/mongoose');
 const { background } = require('./background');
 
 const keySchema = new mongoose.Schema({

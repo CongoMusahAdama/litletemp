@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const mongoose = require('../lib/pg/mongoose');
 
 // One evening check-in per person per day: how the day felt and a few words about it.
 const dayRecapSchema = new mongoose.Schema({

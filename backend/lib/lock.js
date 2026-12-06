@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const mongoose = require('./pg/mongoose');
 
 const lockSchema = new mongoose.Schema({
   name: { type: String, required: true, unique: true },
