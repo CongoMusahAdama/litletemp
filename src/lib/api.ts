@@ -87,7 +87,44 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
 
 // Files go straight from the phone to Vercel Blob (no 4.5MB request limit).
 // If Blob isn't set up (e.g. local development), small files use the old route.
-export async function uploadFile(file: File): Promise<{ url: string }> {
+// Phone photos are often 3–8 MB. Shrink them before upload (max 1600px, WebP)
+// so they upload quickly and load fast for both of you. GIFs stay as they are
+// (animation), and anything that fails to shrink is sent unchanged.
+const MAX_EDGE = 1600;
+async function shrinkImage(file: File): Promise<File> {
+  if (!file.type.startsWith("image/") || file.type === "image/gif" || file.type === "image/svg+xml") return file;
+  if (file.size < 300 * 1024 || typeof createImageBitmap !== "function") return file;
+  try {
+    const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const scale = Math.min(1, MAX_EDGE / Math.max(bitmap.width, bitmap.height));
+    const width = Math.round(bitmap.width * scale);
+    const height = Math.round(bitmap.height * scale);
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d");
+    if (!context) return file;
+    context.drawImage(bitmap, 0, 0, width, height);
+    bitmap.close?.();
+    const toBlob = (type: string, quality: number) => new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
+    // WebP keeps transparency (stickers) and is small; fall back to JPEG for opaque photos.
+    let blob = await toBlob("image/webp", 0.82);
+    let type = "image/webp";
+    if (!blob || blob.type !== "image/webp") {
+      if (file.type === "image/png") return file; // keep transparency rather than flatten it
+      blob = await toBlob("image/jpeg", 0.85);
+      type = "image/jpeg";
+    }
+    if (!blob || blob.size >= file.size) return file;
+    const base = (file.name || "photo").replace(/\.[^.]+$/, "");
+    return new File([blob], `${base}.${type === "image/webp" ? "webp" : "jpg"}`, { type });
+  } catch {
+    return file;
+  }
+}
+
+export async function uploadFile(original: File): Promise<{ url: string }> {
+  const file = await shrinkImage(original);
   try {
     const { upload } = await import("@vercel/blob/client");
     const name = (file.name || "file").replace(/[^a-zA-Z0-9._-]/g, "_").slice(-60);

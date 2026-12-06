@@ -97,6 +97,8 @@ router.post('/blob', async (req, res) => {
           allowedContentTypes: BLOB_TYPES,
           maximumSizeInBytes: BLOB_MAX_BYTES,
           addRandomSuffix: true,
+          // Every upload has a unique name and never changes: let phones cache it for a year.
+          cacheControlMaxAge: 60 * 60 * 24 * 365,
           tokenPayload: String(user._id),
         };
       },
