@@ -1395,7 +1395,10 @@ export default function ChatView({ onBack }: Props) {
                   <span className={styles.callLogText}>
                     <strong>{title}</strong>
                     <small>
-                      {mine ? "↗" : "↙"} {detail}
+                      <svg className={`${styles.callArrow} ${outcome === "ended" ? styles.callArrowOk : styles.callArrowBad}`} viewBox="0 0 12 12" aria-hidden="true">
+                        {mine ? <path d="M3 9L9 3M4.5 3H9v4.5" /> : <path d="M9 3L3 9M7.5 9H3V4.5" />}
+                      </svg>
+                      {detail}
                     </small>
                   </span>
                   <span className={styles.callLogTime}>{msg.time}</span>
