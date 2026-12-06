@@ -314,7 +314,8 @@ export default function ChatsTab({ onOpenChat }: Props) {
       </div>
 
       <div className={styles.extras}>
-        <button
+        {/* The evening check-in only shows from 6pm. */}
+        {evening && <button
           type="button"
           className={`${styles.recapCard} ${evening && recap && !recap.mine ? styles.recapCalling : ""}`}
           onClick={() => setShowRecap(true)}
@@ -330,7 +331,7 @@ export default function ChatsTab({ onOpenChat }: Props) {
             </small>
           </span>
           <span className={styles.recapGo}>{recap?.mine ? "Open" : "Share"}</span>
-        </button>
+        </button>}
 
         <button type="button" className={`${styles.nudgeCard} ${nudging ? styles.nudgeSending : ""}`} onClick={() => void nudge()}>
           <span className={styles.nudgeHeart}>💗</span>

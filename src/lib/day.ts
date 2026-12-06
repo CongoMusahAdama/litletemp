@@ -6,7 +6,7 @@ export function localDay(date = new Date()) {
   return `${y}-${m}-${d}`;
 }
 
-/** From 5pm: time for the evening check-in. */
+/** From 6pm: time for the evening check-in. */
 export function isEvening(date = new Date()) {
-  return date.getHours() >= 17;
+  return date.getHours() >= 18;
 }

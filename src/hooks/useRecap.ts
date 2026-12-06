@@ -21,13 +21,15 @@ export function useRecap() {
     load();
     const onVisible = () => { if (document.visibilityState === "visible") load(); };
     document.addEventListener("visibilitychange", onVisible);
-    // Pick up 5pm (and midnight) without needing to reopen the app.
+    // Refresh the check-in now and then; flip "evening" right at 6pm.
     const timer = window.setInterval(load, 10 * 60 * 1000);
+    const clock = window.setInterval(() => setEvening(isEvening()), 60 * 1000);
     const socket = scopedSocket();
     socket.on("recap:updated", (next: Recap) => { if (next.day === localDay()) setRecap(next); });
     return () => {
       document.removeEventListener("visibilitychange", onVisible);
       window.clearInterval(timer);
+      window.clearInterval(clock);
       socket.disconnect();
     };
   }, []);
