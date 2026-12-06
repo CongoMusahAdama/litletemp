@@ -10,7 +10,7 @@ import StickerPanel from "./StickerPanel";
 import { saveStickerFile } from "@/lib/stickers";
 import { useCoupleCall } from "@/hooks/useCoupleCall";
 import { showHomeBadge } from "@/lib/badge";
-import { noteAudio, playMessageNote, playSendTick } from "@/lib/note";
+import { noteAudio, playMessageNote, playReceivePop, playSendTick } from "@/lib/note";
 import StreakScreen from "./StreakScreen";
 import SnapCamera from "./SnapCamera";
 import DailyQuestion from "./DailyQuestion";
@@ -278,7 +278,9 @@ export default function ChatView({ onBack }: Props) {
       });
       setIsTyping(false);
       if (String(data.senderId) !== String(user.id)) {
-        playMessageNote();
+        // In the open chat: a soft bubble pop. Elsewhere: the louder chime.
+        if (document.visibilityState === "visible") playReceivePop();
+        else playMessageNote();
         if (document.visibilityState === "visible") {
           api("/api/chat/read", { method: "POST" }).catch(() => undefined);
         } else {

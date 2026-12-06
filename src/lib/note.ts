@@ -11,23 +11,6 @@ export function noteAudio() {
   return noteContext;
 }
 
-function voice(context: AudioContext, frequency: number, start: number, duration: number, peak: number) {
-  [1, 2, 3, 4].forEach((harmonic, index) => {
-    const osc = context.createOscillator();
-    const gain = context.createGain();
-    osc.type = 'sine';
-    osc.frequency.value = frequency * harmonic;
-    const amount = peak * [1, 0.28, 0.12, 0.05][index];
-    gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.exponentialRampToValueAtTime(Math.max(amount, 0.0002), start + 0.04);
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-    osc.connect(gain);
-    gain.connect(context.destination);
-    osc.start(start);
-    osc.stop(start + duration + 0.05);
-  });
-}
-
 function play(run: (context: AudioContext) => void) {
   const context = noteAudio();
   if (!context) return;
@@ -39,10 +22,68 @@ function play(run: (context: AudioContext) => void) {
   doPlay();
 }
 
+// A soft "swoosh": filtered noise sweeping upward, like the message flying off.
+function swoosh(context: AudioContext, start: number, duration: number, peak: number) {
+  const length = Math.ceil(context.sampleRate * duration);
+  const buffer = context.createBuffer(1, length, context.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < length; i += 1) data[i] = Math.random() * 2 - 1;
+  const source = context.createBufferSource();
+  source.buffer = buffer;
+  const filter = context.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.Q.value = 1.4;
+  filter.frequency.setValueAtTime(700, start);
+  filter.frequency.exponentialRampToValueAtTime(4200, start + duration);
+  const gain = context.createGain();
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.exponentialRampToValueAtTime(peak, start + duration * 0.35);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+  source.connect(filter);
+  filter.connect(gain);
+  gain.connect(context.destination);
+  source.start(start);
+  source.stop(start + duration + 0.02);
+}
+
+// A round "pop" whose pitch glides, like a bubble.
+function pop(context: AudioContext, from: number, to: number, start: number, duration: number, peak: number) {
+  const osc = context.createOscillator();
+  const gain = context.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(from, start);
+  osc.frequency.exponentialRampToValueAtTime(to, start + duration * 0.6);
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.exponentialRampToValueAtTime(peak, start + 0.008);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+  osc.connect(gain);
+  gain.connect(context.destination);
+  osc.start(start);
+  osc.stop(start + duration + 0.03);
+}
+
+// Sent: a quick upward swoosh with a light pop at the end (Telegram-inspired, our own sound).
+let lastSend = 0;
 export function playSendTick() {
+  const stamp = Date.now();
+  if (stamp - lastSend < 250) return;
+  lastSend = stamp;
   play((context) => {
     const now = context.currentTime;
-    voice(context, 880, now, 0.16, 0.06);
+    swoosh(context, now, 0.16, 0.05);
+    pop(context, 620, 1240, now + 0.07, 0.11, 0.07);
+  });
+}
+
+// Received while the chat is open: two soft bubbly pops, rising.
+export function playReceivePop() {
+  const stamp = Date.now();
+  if (stamp - lastNote < 900) return;
+  lastNote = stamp;
+  play((context) => {
+    const now = context.currentTime;
+    pop(context, 1180, 880, now, 0.12, 0.09);
+    pop(context, 1560, 1170, now + 0.1, 0.16, 0.08);
   });
 }
 
