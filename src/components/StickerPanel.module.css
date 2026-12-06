@@ -159,3 +159,6 @@
   animation: spin 0.75s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* Sits where the keyboard would be: keep clear of the home bar */
+.panel { padding-bottom: env(safe-area-inset-bottom); position: relative; z-index: 10; }

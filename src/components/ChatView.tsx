@@ -411,8 +411,8 @@ export default function ChatView({ onBack }: Props) {
     setInput(next);
     const caret = start + emoji.length;
     requestAnimationFrame(() => {
-      field?.focus();
       field?.setSelectionRange(caret, caret);
+      if (field) growComposer(field);
     });
   };
 
@@ -1587,8 +1587,6 @@ export default function ChatView({ onBack }: Props) {
         </div>
       )}
 
-      {showEmoji && <EmojiPicker onPick={addEmoji} onClose={() => setShowEmoji(false)} />}
-      {showStickers && <StickerPanel onSend={sendSticker} onClose={() => setShowStickers(false)} />}
 
       {pasted && (
         <div className={styles.pasteScrim} onClick={closePasted}>
@@ -1608,47 +1606,13 @@ export default function ChatView({ onBack }: Props) {
       )}
       {reactPickerFor && <EmojiPicker onPick={(emoji) => reactTo(reactPickerFor, emoji)} onClose={() => setReactPickerFor(null)} />}
 
-      {/* Attach panel */}
-      {showAttach && (
-        <div className={styles.attachPanel}>
-          <button className={styles.attachOption} onClick={() => fileInputRef.current?.click()}>
-            <div className={styles.attachIcon} style={{ background: "#FF4081" }}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-                <circle cx="8.5" cy="8.5" r="1.5" />
-                <polyline points="21 15 16 10 5 21" />
-              </svg>
-            </div>
-            <span>Photo</span>
-          </button>
-          <button className={styles.attachOption} onClick={() => videoInputRef.current?.click()}>
-            <div className={styles.attachIcon} style={{ background: "#F97316" }}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <polygon points="23 7 16 12 23 17 23 7" />
-                <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
-              </svg>
-            </div>
-            <span>Video</span>
-          </button>
-          <button className={styles.attachOption} onClick={() => { setShowAttach(false); setShowCamera(true); }}>
-            <div className={styles.attachIcon} style={{ background: "#1a1a1a" }}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
-                <circle cx="12" cy="13" r="4" />
-              </svg>
-            </div>
-            <span>Snap</span>
-          </button>
-        </div>
-      )}
-
       {/* Hidden file inputs */}
       <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" ref={fileInputRef} onChange={e => handleFile(e, "image")} style={{ display: "none" }} />
       <input type="file" accept="video/*" ref={videoInputRef} onChange={e => handleFile(e, "video")} style={{ display: "none" }} />
       <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" ref={wallpaperInputRef} onChange={handleWallpaperChange} style={{ display: "none" }} />
 
       {/* Input bar wrapper */}
-      <div className={styles.composer}>
+      <div className={`${styles.composer} ${showEmoji || showStickers || showAttach ? styles.composerPanelOpen : ""}`}>
         {(replyingToMsg || editingMsgId) && (
           <div className={styles.replyBar}>
             <div className={styles.replyCopy}>
@@ -1716,7 +1680,7 @@ export default function ChatView({ onBack }: Props) {
               <button
                 id="btn-attach"
                 className={styles.inputIconLeft}
-                onClick={() => { setShowAttach(v => !v); setShowEmoji(false); }}
+                onClick={() => { messageInputRef.current?.blur(); setShowAttach(v => !v); setShowEmoji(false); setShowStickers(false); }}
               >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                   <circle cx="12" cy="12" r="10" />
@@ -1733,6 +1697,7 @@ export default function ChatView({ onBack }: Props) {
                   placeholder="Message..."
                   rows={1}
                   value={input}
+                  onFocus={() => { setShowEmoji(false); setShowStickers(false); setShowAttach(false); }}
                   onChange={e => {
                     setInput(e.target.value);
                     growComposer(e.target);
@@ -1751,7 +1716,7 @@ export default function ChatView({ onBack }: Props) {
                     type="button"
                     className={`${styles.emojiToggle} ${showStickers ? styles.emojiToggleOn : ""}`}
                     aria-label={showStickers ? "Close stickers" : "Stickers"}
-                    onClick={() => { setShowStickers((open) => !open); setShowEmoji(false); setShowAttach(false); }}
+                    onClick={() => { messageInputRef.current?.blur(); setShowStickers((open) => !open); setShowEmoji(false); setShowAttach(false); }}
                   >
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M15.5 3H8a5 5 0 0 0-5 5v8a5 5 0 0 0 5 5h4.5L21 12.5V8.5A5.5 5.5 0 0 0 15.5 3z" />
@@ -1790,7 +1755,7 @@ export default function ChatView({ onBack }: Props) {
                 <button
                   className={`${styles.emojiToggle} ${showEmoji ? styles.emojiToggleOn : ""}`}
                   aria-label={showEmoji ? "Close emojis" : "Emojis"}
-                  onClick={() => { setShowEmoji((open) => !open); setShowAttach(false); setShowStickers(false); }}
+                  onClick={() => { messageInputRef.current?.blur(); setShowEmoji((open) => !open); setShowAttach(false); setShowStickers(false); }}
                 >
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <circle cx="12" cy="12" r="9" />
@@ -1840,6 +1805,43 @@ export default function ChatView({ onBack }: Props) {
           )}
         </div>
       </div>
+
+      {/* Panels open under the message bar, where the keyboard would be */}
+      {showEmoji && <EmojiPicker onPick={addEmoji} onClose={() => setShowEmoji(false)} />}
+      {showStickers && <StickerPanel onSend={sendSticker} onClose={() => setShowStickers(false)} />}
+      {/* Attach panel */}
+      {showAttach && (
+        <div className={styles.attachPanel}>
+          <button className={styles.attachOption} onClick={() => fileInputRef.current?.click()}>
+            <div className={styles.attachIcon} style={{ background: "#FF4081" }}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                <circle cx="8.5" cy="8.5" r="1.5" />
+                <polyline points="21 15 16 10 5 21" />
+              </svg>
+            </div>
+            <span>Photo</span>
+          </button>
+          <button className={styles.attachOption} onClick={() => videoInputRef.current?.click()}>
+            <div className={styles.attachIcon} style={{ background: "#F97316" }}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polygon points="23 7 16 12 23 17 23 7" />
+                <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+              </svg>
+            </div>
+            <span>Video</span>
+          </button>
+          <button className={styles.attachOption} onClick={() => { setShowAttach(false); setShowCamera(true); }}>
+            <div className={styles.attachIcon} style={{ background: "#1a1a1a" }}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                <circle cx="12" cy="13" r="4" />
+              </svg>
+            </div>
+            <span>Snap</span>
+          </button>
+        </div>
+      )}
     </div>
     </PartnerOnlineContext.Provider>
   );

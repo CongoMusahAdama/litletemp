@@ -2065,3 +2065,12 @@
 
 /* Keyboard open: no home-bar gap under the message bar */
 :global(html[data-keyboard="open"]) .inputBar { padding-bottom: 8px; }
+
+/* The chat is its own layer stack, so the wallpaper sits behind ALL content
+   (panels, banners, bars) but above the plain background colour. */
+.chatView { isolation: isolate; }
+.chatView > .wallpaper { z-index: -1; }
+.attachPanel { position: relative; z-index: 10; }
+/* A panel is open under the bar: the bar hugs it; the panel keeps the home-bar space */
+.composerPanelOpen .inputBar { padding-bottom: 8px; }
+.attachPanel { padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
