@@ -1454,13 +1454,27 @@ export default function ChatView({ onBack }: Props) {
                   )}
 
                   {msg.type === "text" && msg.text && (
-                    <div className={`${styles.bubble} ${msg.from === "me" ? styles.bubbleMe : styles.bubbleBabe}`}>
-                      <p className={styles.bubbleText}>{msg.text}</p>
-                      <span className={styles.bubbleTime}>
-                        {msg.isEdited && <span style={{ marginRight: '4px', opacity: 0.6 }}>Edited</span>}
-                        {msg.time}
-                        {msg.from === "me" && (msg.pending ? <PendingClock /> : msg.failed ? <span className={styles.failedMark}>!</span> : <DoubleCheck read={msg.read} />)}
-                      </span>
+                    <div className={`${styles.bubble} ${styles.textBubble} ${msg.from === "me" ? styles.bubbleMe : styles.bubbleBabe}`}>
+                      {(() => {
+                        // WhatsApp-style: the time sits in the bottom-right corner, on the
+                        // last line of text when it fits. An invisible copy reserves its space.
+                        const meta = (
+                          <>
+                            {msg.isEdited && <span className={styles.editedTag}>Edited</span>}
+                            {msg.time}
+                            {msg.from === "me" && (msg.pending ? <PendingClock /> : msg.failed ? <span className={styles.failedMark}>!</span> : <DoubleCheck read={msg.read} />)}
+                          </>
+                        );
+                        return (
+                          <>
+                            <p className={styles.bubbleText}>
+                              {msg.text}
+                              <span className={styles.timeSpacer} aria-hidden="true">{meta}</span>
+                            </p>
+                            <span className={`${styles.bubbleTime} ${styles.bubbleTimeFloat}`}>{meta}</span>
+                          </>
+                        );
+                      })()}
                     </div>
                   )}
                   {!!msg.reactions?.length && !msg.isDeleted && (

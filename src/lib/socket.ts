@@ -97,7 +97,14 @@ async function send(event: string, args: unknown[]) {
     return;
   }
   if (event.startsWith("game:")) {
-    await api("/api/games/play", { method: "POST", body: JSON.stringify({ action: event.slice(5), value: args[0] }) }).catch(() => undefined);
+    // Use the server's reply straight away, so a game opens and moves instantly
+    // even when live updates (Ably) are slow or not connected.
+    try {
+      const state = await api("/api/games/play", { method: "POST", body: JSON.stringify({ action: event.slice(5), value: args[0] }) });
+      dispatch("game:state", state);
+    } catch {
+      // Network hiccup: the next sync or live update brings the game back.
+    }
     return;
   }
   const connection = await start();

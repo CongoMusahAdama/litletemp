@@ -1,6 +1,7 @@
 const express = require('express');
 const { sendMorningNotes, sendAwayNotes, sendEveningNotes } = require('../lib/morning');
 const { settleDueBets } = require('../lib/bets');
+const { sendMatchReminders } = require('../lib/matchReminders');
 const { getIo } = require('../socket');
 
 const router = express.Router();
@@ -30,6 +31,18 @@ router.get('/evening', async (req, res, next) => {
   try {
     await sendEveningNotes();
     res.json({ ok: true });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Favourite-team reminders: a day before and 15 minutes before kickoff.
+// Needs to run every 5 minutes (e.g. cron-job.org hitting /api/cron/matches?key=CRON_SECRET).
+router.get('/matches', async (req, res, next) => {
+  if (!allowed(req)) return res.status(401).json({ error: 'Not allowed' });
+  try {
+    const result = await sendMatchReminders();
+    res.json({ ok: true, ...result });
   } catch (error) {
     next(error);
   }

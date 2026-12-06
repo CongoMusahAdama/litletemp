@@ -1332,3 +1332,28 @@
   20% { transform: rotate(10deg); }
   30% { transform: rotate(0deg); }
 }
+
+/* Password field with show/hide eye */
+.passWrap {
+  position: relative;
+  width: 100%;
+}
+.passInput { padding-right: 56px; }
+.passEye {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: #a3a3a3;
+  cursor: pointer;
+  transition: color 0.2s ease, background 0.2s ease;
+}
+.passEye:hover, .passEye:focus-visible { color: #FF4081; background: #FFF0F6; outline: none; }
+.passEye svg { width: 20px; height: 20px; }

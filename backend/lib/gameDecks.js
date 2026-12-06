@@ -188,9 +188,159 @@ const TOD = [
   { prompt: 'Dare', a: 'Tell me a secret in a voice note.' },
 ];
 
-const DEFAULT_DECKS = { same: SAME, know: KNOW, turn: TURNS, spicy: SPICY, tod: TOD };
+// ── More games. Each plays with one of the existing modes (see MODES below). ──
+
+const WYR = [
+  { prompt: 'Would you rather…', a: 'Breakfast in bed every Sunday', b: 'A surprise date every month' },
+  { prompt: 'Would you rather…', a: 'Read each other’s minds for a day', b: 'Swap bodies for a day' },
+  { prompt: 'Would you rather…', a: 'Live by the beach', b: 'Live in the city' },
+  { prompt: 'Would you rather…', a: 'Never argue again', b: 'Always make up with a kiss' },
+  { prompt: 'Would you rather…', a: 'Travel the world together', b: 'Build our dream home' },
+  { prompt: 'Would you rather…', a: 'Dance badly in public together', b: 'Sing karaoke together' },
+  { prompt: 'Would you rather…', a: 'Get a love letter', b: 'Get a love song' },
+  { prompt: 'Would you rather…', a: 'Relive our first date', b: 'Fast-forward to 10 years from now' },
+  { prompt: 'Would you rather…', a: 'A cosy rainy day in', b: 'A sunny day out' },
+  { prompt: 'Would you rather…', a: 'Have a pet together', b: 'Have a plant together' },
+  { prompt: 'Would you rather…', a: 'Lose your phone for a week', b: 'Lose your voice for a week' },
+  { prompt: 'Would you rather…', a: 'Cook dinner for me', b: 'Have me cook for you' },
+  { prompt: 'Would you rather…', a: 'Always be 10 minutes late', b: 'Always be 20 minutes early' },
+  { prompt: 'Would you rather…', a: 'A road trip with no plan', b: 'A planned luxury holiday' },
+  { prompt: 'Would you rather…', a: 'Hear my thoughts', b: 'Feel my feelings' },
+  { prompt: 'Would you rather…', a: 'Have a matching tattoo', b: 'Have matching outfits' },
+  { prompt: 'Would you rather…', a: 'Movie marathon', b: 'Game night' },
+  { prompt: 'Would you rather…', a: 'Live without music', b: 'Live without movies' },
+  { prompt: 'Would you rather…', a: 'Be famous together', b: 'Be rich and unknown together' },
+  { prompt: 'Would you rather…', a: 'Wake up early with me', b: 'Stay up late with me' },
+  { prompt: 'Would you rather…', a: 'Only text for a week', b: 'Only call for a week' },
+  { prompt: 'Would you rather…', a: 'A big wedding', b: 'A small, secret wedding' },
+  { prompt: 'Would you rather…', a: 'Be able to fly', b: 'Be able to teleport to me' },
+  { prompt: 'Would you rather…', a: 'Eat only jollof forever', b: 'Eat only pizza forever' },
+];
+
+const NHIE = [
+  'fallen asleep while we were on a call',
+  'reread our old chats',
+  'pretended to like a gift',
+  'practised what to say to you before saying it',
+  'stalked your profile before we dated',
+  'laughed at the wrong moment',
+  'cried during a movie',
+  'sent a text to the wrong person',
+  'eaten food that fell on the floor',
+  'lied about my age',
+  'had a crush on a teacher',
+  'forgotten an important date',
+  'sung loudly in the shower',
+  'blamed a fart on someone else',
+  'been jealous of one of your friends',
+  'screenshotted something you sent me',
+  'gone a whole day without my phone',
+  'snooped through someone’s phone',
+  'cancelled plans to stay in bed',
+  'got lost using a map app',
+  'kept a secret for over a year',
+  'pretended to be busy to avoid someone',
+  'worn the same clothes two days in a row',
+  'dreamt about you',
+].map((thing) => ({ prompt: `Never have I ever ${thing}`, a: 'I have 🙋', b: 'Never 🙅' }));
+
+const TOT = [
+  { prompt: 'This or that', a: 'Sunrise', b: 'Sunset' },
+  { prompt: 'This or that', a: 'Sweet', b: 'Salty' },
+  { prompt: 'This or that', a: 'Cats', b: 'Dogs' },
+  { prompt: 'This or that', a: 'Texting', b: 'Calling' },
+  { prompt: 'This or that', a: 'Summer', b: 'Winter' },
+  { prompt: 'This or that', a: 'Netflix', b: 'YouTube' },
+  { prompt: 'This or that', a: 'Hugs', b: 'Kisses' },
+  { prompt: 'This or that', a: 'Chocolate', b: 'Ice cream' },
+  { prompt: 'This or that', a: 'Big party', b: 'Small hangout' },
+  { prompt: 'This or that', a: 'Afrobeats', b: 'R&B' },
+  { prompt: 'This or that', a: 'Plan everything', b: 'Go with the flow' },
+  { prompt: 'This or that', a: 'Rice', b: 'Chips' },
+  { prompt: 'This or that', a: 'Couch cuddles', b: 'Long walks' },
+  { prompt: 'This or that', a: 'Horror movie', b: 'Romcom' },
+  { prompt: 'This or that', a: 'Morning shower', b: 'Night shower' },
+  { prompt: 'This or that', a: 'Flowers', b: 'Chocolates' },
+  { prompt: 'This or that', a: 'Spicy food', b: 'Mild food' },
+  { prompt: 'This or that', a: 'Window seat', b: 'Aisle seat' },
+  { prompt: 'This or that', a: 'Selfie', b: 'Someone takes the photo' },
+  { prompt: 'This or that', a: 'Save money', b: 'Spend on memories' },
+];
+
+const QUIZ = [
+  { prompt: 'Their love language', a: 'Words & time together', b: 'Touch & gifts' },
+  { prompt: 'Their dream holiday', a: 'Relaxing somewhere warm', b: 'Exploring a new city' },
+  { prompt: 'After a long day they want', a: 'To talk it out', b: 'Silence and snacks' },
+  { prompt: 'Their comfort food', a: 'Something home-cooked', b: 'Fast food' },
+  { prompt: 'They’d rather receive', a: 'A long message', b: 'A surprise visit' },
+  { prompt: 'In an argument they', a: 'Need space first', b: 'Want to fix it now' },
+  { prompt: 'Their ideal Friday night', a: 'Out with people', b: 'In with me' },
+  { prompt: 'They secretly love', a: 'Being taken care of', b: 'Taking care of me' },
+  { prompt: 'Their phone is usually', a: 'Fully charged', b: 'On 5%' },
+  { prompt: 'They sleep', a: 'Like a starfish', b: 'Curled up small' },
+  { prompt: 'Their biggest fear', a: 'Heights or spiders', b: 'Being forgotten' },
+  { prompt: 'They’re more of a', a: 'Saver', b: 'Spender' },
+  { prompt: 'When they’re happy they', a: 'Sing and dance', b: 'Smile quietly' },
+  { prompt: 'Their first thing in the morning', a: 'Check the phone', b: 'Stretch and get up' },
+  { prompt: 'They’d pick a date at', a: 'A fancy restaurant', b: 'A street food spot' },
+  { prompt: 'Their texting style', a: 'Long paragraphs', b: 'Short and quick' },
+  { prompt: 'They remember', a: 'Every little detail', b: 'The big moments' },
+  { prompt: 'When they’re sick they want', a: 'To be babied', b: 'To be left alone' },
+  { prompt: 'Their dream pet', a: 'A dog', b: 'A cat' },
+  { prompt: 'They fall in love with', a: 'Your mind first', b: 'Your smile first' },
+];
+
+const DEEP = [
+  { prompt: 'Deep talk', a: 'When did you first feel truly safe with me?' },
+  { prompt: 'Deep talk', a: 'What is something you wish more people knew about you?' },
+  { prompt: 'Deep talk', a: 'What does a perfect day with me look like, from morning to night?' },
+  { prompt: 'Deep talk', a: 'What is a fear you have about us that you have never said out loud?' },
+  { prompt: 'Deep talk', a: 'Which memory of us do you replay the most?' },
+  { prompt: 'Deep talk', a: 'What is one way I could love you better?' },
+  { prompt: 'Deep talk', a: 'What did your family teach you about love, good or bad?' },
+  { prompt: 'Deep talk', a: 'When do you feel most proud of yourself?' },
+  { prompt: 'Deep talk', a: 'What is something you are still healing from?' },
+  { prompt: 'Deep talk', a: 'What made you sure about me?' },
+  { prompt: 'Deep talk', a: 'What is a dream you gave up on, and would you try again?' },
+  { prompt: 'Deep talk', a: 'How do you know when I am upset, even if I hide it?' },
+  { prompt: 'Deep talk', a: 'What is the kindest thing someone has ever done for you?' },
+  { prompt: 'Deep talk', a: 'What do you need from me when you are stressed?' },
+  { prompt: 'Deep talk', a: 'If we could fix one thing about how we argue, what would it be?' },
+  { prompt: 'Deep talk', a: 'What is a small thing I do that means a lot to you?' },
+  { prompt: 'Deep talk', a: 'What does home feel like to you?' },
+  { prompt: 'Deep talk', a: 'What is one promise you want us to keep forever?' },
+];
+
+const FUTURE = [
+  { prompt: 'Future us', a: 'Where do you see us living in five years?' },
+  { prompt: 'Future us', a: 'Describe our dream home, room by room.' },
+  { prompt: 'Future us', a: 'Three places we must travel to together, and why.' },
+  { prompt: 'Future us', a: 'What tradition do you want us to start?' },
+  { prompt: 'Future us', a: 'What would our perfect anniversary look like?' },
+  { prompt: 'Future us', a: 'What is one goal you want us to reach together this year?' },
+  { prompt: 'Future us', a: 'What do you think we will laugh about when we are old?' },
+  { prompt: 'Future us', a: 'Name our future pet and describe its personality.' },
+  { prompt: 'Future us', a: 'What does a normal Tuesday look like for us in 10 years?' },
+  { prompt: 'Future us', a: 'What is something new you want us to learn together?' },
+  { prompt: 'Future us', a: 'How should we celebrate our next big win?' },
+  { prompt: 'Future us', a: 'What is one thing you never want us to stop doing?' },
+  { prompt: 'Future us', a: 'Plan our next date, money is no problem.' },
+  { prompt: 'Future us', a: 'What kind of old couple will we be?' },
+];
+
+const DEFAULT_DECKS = {
+  same: SAME, know: KNOW, turn: TURNS, spicy: SPICY, tod: TOD,
+  wyr: WYR, nhie: NHIE, tot: TOT, quiz: QUIZ, deep: DEEP, future: FUTURE,
+};
+// How each game plays: "same" = both pick, see if you match; "know" = pick for
+// yourself and guess them; "written" = both type an answer; "tod" = truth or dare.
+const MODES = {
+  same: 'same', know: 'know', turn: 'written', spicy: 'written', tod: 'tod',
+  wyr: 'same', nhie: 'same', tot: 'same', quiz: 'know', deep: 'written', future: 'written',
+};
+const modeOf = (kind) => MODES[kind] || 'same';
 const TOD_ROUNDS = 20;
 const KINDS = Object.keys(DEFAULT_DECKS);
 const ROUND_SIZE = 12;
 
-module.exports = { DEFAULT_DECKS, KINDS, ROUND_SIZE, TOD_ROUNDS };
+module.exports = { DEFAULT_DECKS, KINDS, ROUND_SIZE, TOD_ROUNDS, modeOf };

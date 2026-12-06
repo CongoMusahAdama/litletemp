@@ -3,12 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import type { ScopedSocket } from "@/lib/socket";
 import { playConnectBeep, playEndBeep, startRingback, startRingtone } from "@/lib/callSounds";
+import { api } from "@/lib/api";
 
 export type CallKind = "voice" | "video";
 export type CallPhase = "idle" | "calling" | "incoming" | "connected";
 
 type Signal = {
   kind?: string;
+  callId?: string;
   callType?: CallKind;
   data?: RTCSessionDescriptionInit | RTCIceCandidateInit;
 };
@@ -22,12 +24,54 @@ const VIDEO_QUALITY: MediaTrackConstraints = {
 const AUDIO_QUALITY: MediaTrackConstraints = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
 const VIDEO_BITRATE = 2_500_000;
 
-const ICE: RTCConfiguration = {
-  iceServers: [
-    { urls: "stun:stun.l.google.com:19302" },
-    { urls: "stun:stun1.l.google.com:19302" },
-  ],
-};
+const FALLBACK_ICE: RTCIceServer[] = [
+  { urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] },
+];
+// The caller re-sends the offer while ringing, so a partner who opens the app
+// (or the chat) mid-ring still gets the call. Unanswered calls end after a while.
+const RING_RESEND_MS = 3000;
+const RING_TIMEOUT_MS = 45000;
+// The callee drops an incoming call if the caller has stopped ringing.
+const INCOMING_STALE_MS = 12000;
+// How long a dropped connection may try to recover before the call ends.
+const RECONNECT_GRACE_MS = 10000;
+// Max wait for ICE candidates to be bundled into the offer / answer.
+const GATHER_MS = 2500;
+
+// STUN plus the TURN relay from the server (needed on mobile data).
+let iceCache: { servers: RTCIceServer[]; at: number } | null = null;
+async function iceServers(): Promise<RTCIceServer[]> {
+  if (iceCache && Date.now() - iceCache.at < 5 * 60 * 1000) return iceCache.servers;
+  try {
+    const data = await api<{ iceServers: RTCIceServer[] }>("/api/realtime/ice");
+    if (data.iceServers?.length) {
+      iceCache = { servers: data.iceServers, at: Date.now() };
+      return data.iceServers;
+    }
+  } catch {
+    // Fall back to STUN only.
+  }
+  return FALLBACK_ICE;
+}
+
+// Wait until the browser has gathered its network candidates (or a short timeout),
+// so the offer/answer carries them and the call doesn't depend on every small
+// ICE message arriving.
+function waitForGathering(pc: RTCPeerConnection) {
+  if (pc.iceGatheringState === "complete") return Promise.resolve();
+  return new Promise<void>((resolve) => {
+    const check = () => { if (pc.iceGatheringState === "complete") done(); };
+    const timer = window.setTimeout(() => done(), GATHER_MS);
+    function done() {
+      pc.removeEventListener("icegatheringstatechange", check);
+      window.clearTimeout(timer);
+      resolve();
+    }
+    pc.addEventListener("icegatheringstatechange", check);
+  });
+}
+
+const newCallId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
 export function useCoupleCall(socket: ScopedSocket | null) {
   const [phase, setPhase] = useState<CallPhase>("idle");
@@ -51,13 +95,27 @@ export function useCoupleCall(socket: ScopedSocket | null) {
   const remoteAudioRef = useRef<HTMLAudioElement>(null);
   const remoteVideoRef = useRef<HTMLVideoElement>(null);
   const localVideoRef = useRef<HTMLVideoElement>(null);
+  const callIdRef = useRef("");
+  const ringTimers = useRef<number[]>([]);
+  const lastOfferAt = useRef(0);
+  const dropTimer = useRef<number | null>(null);
 
   phaseRef.current = phase;
   typeRef.current = callType;
   socketRef.current = socket;
 
-  const signal = (kind: string, data?: RTCSessionDescriptionInit | RTCIceCandidateInit, type?: CallKind) => {
-    socketRef.current?.emit("call:signal", { kind, callType: type || typeRef.current, data });
+  const signal = (kind: string, data?: RTCSessionDescriptionInit | RTCIceCandidateInit, type?: CallKind, callId?: string) => {
+    socketRef.current?.emit("call:signal", { kind, callId: callId ?? callIdRef.current, callType: type || typeRef.current, data });
+  };
+
+  const stopRinging = () => {
+    ringTimers.current.forEach((id) => { window.clearInterval(id); window.clearTimeout(id); });
+    ringTimers.current = [];
+  };
+
+  const clearDropTimer = () => {
+    if (dropTimer.current) window.clearTimeout(dropTimer.current);
+    dropTimer.current = null;
   };
 
   const attachRemote = () => {
@@ -77,6 +135,8 @@ export function useCoupleCall(socket: ScopedSocket | null) {
   };
 
   const teardown = () => {
+    stopRinging();
+    clearDropTimer();
     pcRef.current?.close();
     pcRef.current = null;
     localRef.current?.getTracks().forEach((track) => track.stop());
@@ -98,11 +158,19 @@ export function useCoupleCall(socket: ScopedSocket | null) {
     setFacing("user");
     facingRef.current = "user";
     setSeconds(0);
+    callIdRef.current = "";
     setPhase("idle");
   };
 
-  const makePc = () => {
-    const pc = new RTCPeerConnection(ICE);
+  // End the call on both sides and tell this person why.
+  const endWith = (message: string) => {
+    signal("hangup");
+    release();
+    setNotice(message);
+  };
+
+  const makePc = async () => {
+    const pc = new RTCPeerConnection({ iceServers: await iceServers() });
     pc.onicecandidate = (event) => {
       if (event.candidate) signal("ice", event.candidate.toJSON());
     };
@@ -111,8 +179,23 @@ export function useCoupleCall(socket: ScopedSocket | null) {
       attachRemote();
     };
     pc.onconnectionstatechange = () => {
-      if (pc.connectionState === "connected") setPhase("connected");
-      if (pc.connectionState === "failed") setNotice("The call could not connect");
+      if (pcRef.current !== pc) return;
+      if (pc.connectionState === "connected") {
+        clearDropTimer();
+        setNotice("");
+        setPhase("connected");
+      }
+      if (pc.connectionState === "disconnected") {
+        // Networks blip (lift, switching Wi-Fi); give it a moment to come back.
+        setNotice("Reconnecting…");
+        clearDropTimer();
+        dropTimer.current = window.setTimeout(() => {
+          if (pcRef.current === pc && pc.connectionState !== "connected") endWith("The call dropped");
+        }, RECONNECT_GRACE_MS);
+      }
+      if (pc.connectionState === "failed") {
+        endWith("The call could not connect. Check your internet and try again");
+      }
     };
     pcRef.current = pc;
     return pc;
@@ -169,13 +252,26 @@ export function useCoupleCall(socket: ScopedSocket | null) {
     setCallType(type);
     typeRef.current = type;
     setPhase("calling");
+    const callId = newCallId();
+    callIdRef.current = callId;
     try {
       const stream = await grabMedia(type);
-      const pc = makePc();
+      const pc = await makePc();
       await addTracks(pc, stream);
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
-      signal("offer", { type: offer.type, sdp: offer.sdp }, type);
+      await waitForGathering(pc);
+      if (callIdRef.current !== callId || pcRef.current !== pc) return; // hung up meanwhile
+      const local = pc.localDescription || offer;
+      const sendOffer = () => signal("offer", { type: local.type, sdp: local.sdp }, type, callId);
+      sendOffer();
+      api("/api/realtime/ring", { method: "POST", body: JSON.stringify({ callType: type }) }).catch(() => undefined);
+      ringTimers.current.push(window.setInterval(() => {
+        if (phaseRef.current === "calling" && callIdRef.current === callId) sendOffer();
+      }, RING_RESEND_MS));
+      ringTimers.current.push(window.setTimeout(() => {
+        if (phaseRef.current === "calling" && callIdRef.current === callId) endWith("No answer");
+      }, RING_TIMEOUT_MS));
     } catch {
       release();
       setNotice(type === "video" ? "Allow the camera and microphone, then try the video call again" : "Allow the microphone, then try the call again");
@@ -186,9 +282,10 @@ export function useCoupleCall(socket: ScopedSocket | null) {
     const offer = pendingOffer.current;
     if (!offer || phaseRef.current !== "incoming") return;
     const type = typeRef.current;
+    stopRinging();
     try {
       const stream = await grabMedia(type);
-      const pc = makePc();
+      const pc = await makePc();
       await addTracks(pc, stream);
       setPhase("connected");
       await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
@@ -197,7 +294,9 @@ export function useCoupleCall(socket: ScopedSocket | null) {
       attachRemote();
       const answer = await pc.createAnswer();
       await pc.setLocalDescription(answer);
-      signal("answer", { type: answer.type, sdp: answer.sdp }, type);
+      await waitForGathering(pc);
+      const local = pc.localDescription || answer;
+      signal("answer", { type: local.type, sdp: local.sdp }, type);
       pendingOffer.current = null;
     } catch {
       signal("reject");
@@ -304,23 +403,58 @@ export function useCoupleCall(socket: ScopedSocket | null) {
     if (!socket) return;
 
     const onSignal = async (payload: Signal) => {
+      // Older app versions don't send a call id; treat theirs as matching.
+      const sameCall = !payload.callId || !callIdRef.current || payload.callId === callIdRef.current;
+
       if (payload.kind === "offer" && payload.data && "type" in payload.data) {
         if (phaseRef.current !== "idle") {
-          socket.emit("call:signal", { kind: "reject", callType: payload.callType });
+          // The caller re-sends its offer while ringing; that's the same call.
+          if (payload.callId && payload.callId === callIdRef.current) {
+            lastOfferAt.current = Date.now();
+            return;
+          }
+          socket.emit("call:signal", { kind: "reject", callId: payload.callId, callType: payload.callType });
           return;
         }
         const type: CallKind = payload.callType === "video" ? "video" : "voice";
         typeRef.current = type;
         setCallType(type);
+        const callId = payload.callId || newCallId();
+        callIdRef.current = callId;
         pendingOffer.current = payload.data;
         pendingIce.current = [];
+        lastOfferAt.current = Date.now();
         setPhase("incoming");
         setNotice("");
+        // If the caller stopped ringing and the hang-up never arrived, stop ringing here too.
+        if (payload.callId) {
+          const watch = window.setInterval(() => {
+            if (callIdRef.current !== callId || phaseRef.current !== "incoming") {
+              window.clearInterval(watch);
+              return;
+            }
+            if (Date.now() - lastOfferAt.current > INCOMING_STALE_MS) {
+              window.clearInterval(watch);
+              release();
+              setNotice("Missed call");
+            }
+          }, 2000);
+          ringTimers.current.push(watch);
+        }
         return;
       }
 
+      if (!sameCall) return;
+
       if (payload.kind === "answer" && payload.data && "type" in payload.data && pcRef.current) {
-        await pcRef.current.setRemoteDescription(payload.data);
+        if (pcRef.current.signalingState !== "have-local-offer") return;
+        stopRinging();
+        try {
+          await pcRef.current.setRemoteDescription(payload.data);
+        } catch {
+          endWith("The call could not connect");
+          return;
+        }
         await flushIce();
         attachRemote();
         setPhase("connected");

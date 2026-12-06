@@ -1,4 +1,4 @@
-const { DEFAULT_DECKS, KINDS, ROUND_SIZE, TOD_ROUNDS } = require('./gameDecks');
+const { DEFAULT_DECKS, KINDS, ROUND_SIZE, TOD_ROUNDS, modeOf } = require('./gameDecks');
 const { bareUpload, publicMedia } = require('./present');
 const GameCard = require('../models/GameCard');
 const GameState = require('../models/GameState');
@@ -20,7 +20,7 @@ async function persist(coupleId, state) {
 
 // Games where each player writes an answer instead of picking A or B.
 function isWritten(kind) {
-  return kind === "turn" || kind === "spicy";
+  return modeOf(kind) === "written";
 }
 
 function shuffle(list) {
@@ -106,10 +106,10 @@ function revealIfReady(state) {
   if (ids.length < 2) return;
   state.revealed = true;
   const [first, second] = ids;
-  if (state.kind === "same" && state.picks[first] === state.picks[second]) {
+  if (modeOf(state.kind) === "same" && state.picks[first] === state.picks[second]) {
     state.matches += 1;
   }
-  if (state.kind === "know") {
+  if (modeOf(state.kind) === "know") {
     if (state.guesses[first] && state.guesses[first] === state.picks[second]) {
       state.known[first] = (state.known[first] || 0) + 1;
     }
@@ -165,7 +165,7 @@ async function moveGame(coupleId, userId, move) {
   }
   if (move?.type === "pick" && !isWritten(state.kind) && !state.revealed) {
     const choice = move.choice === "b" ? "b" : "a";
-    if (state.kind === "know") {
+    if (modeOf(state.kind) === "know") {
       if (move.guess !== "a" && move.guess !== "b") return state;
       state.guesses[id] = move.guess;
     }

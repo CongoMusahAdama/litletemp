@@ -759,6 +759,8 @@
 }
 
 .inputBar {
+  width: 100%;
+  box-sizing: border-box;
   display: flex;
   align-items: flex-end;
   gap: 6px;
@@ -787,6 +789,8 @@
 
 .inputPill {
   flex: 1;
+  min-width: 0; /* let the pill shrink so the mic/send button never gets pushed off screen */
+  gap: 2px;
   background: var(--bg-input);
   border: 1px solid var(--border);
   border-radius: 24px;
@@ -1946,3 +1950,47 @@
 .recapBanner .dailyBannerIcon { background: rgba(255, 255, 255, 0.14); }
 .recapBanner .dailyBannerCopy strong { color: #c4b5fd; }
 .recapBanner .dailyBannerGo { background: #fff; color: #312e81; }
+
+/* Narrow phones: tighten the composer so every button fits */
+@media (max-width: 380px) {
+  .inputBar { gap: 4px; padding-left: 6px; padding-right: 6px; }
+  .inputPill { padding: 8px 8px; }
+  .emojiToggle { width: 24px; height: 24px; }
+  .emojiToggle svg { width: 18px; height: 18px; }
+  .inputIconLeft { width: 34px; height: 34px; }
+}
+
+/* ── WhatsApp-style text bubbles: time tucked into the bottom-right corner ── */
+.textBubble {
+  display: block;
+  min-width: 0;
+  padding: 7px 10px 7px 12px;
+}
+.bubbleMe.textBubble { border-radius: 18px 18px 6px 18px; }
+.bubbleBabe.textBubble { border-radius: 18px 18px 18px 6px; }
+.textBubble .bubbleText {
+  font-size: 15.5px;
+  line-height: 1.4;
+}
+/* Invisible copy of the time at the end of the text: it reserves room so the
+   real time never overlaps words, and wraps to its own line only when needed. */
+.timeSpacer {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  visibility: hidden;
+  font-size: 11px;
+  line-height: 1;
+  padding-left: 10px;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+}
+.bubbleTimeFloat {
+  position: absolute;
+  right: 10px;
+  bottom: 6px;
+  margin: 0;
+  font-size: 11px;
+}
+.editedTag { margin-right: 3px; font-style: italic; opacity: 0.8; }

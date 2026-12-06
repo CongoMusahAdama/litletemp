@@ -1,7 +1,7 @@
 const express = require('express');
 const GameCard = require('../models/GameCard');
 const { requireAuth, requireCouple } = require('../middleware/auth');
-const { KINDS } = require('../lib/gameDecks');
+const { KINDS, DEFAULT_DECKS, modeOf } = require('../lib/gameDecks');
 const { startGame, currentGame, clearGame, moveGame, viewGame, touchPlayer } = require('../lib/games');
 const { getIo } = require('../socket');
 
@@ -51,6 +51,14 @@ function present(card, viewerId) {
   };
 }
 
+// The built-in cards for one game, so the editor can show everything you'll play.
+router.get('/deck', (req, res) => {
+  const kind = String(req.query.kind || '');
+  if (!KINDS.includes(kind)) return res.status(400).json({ error: 'Unknown game' });
+  res.set('Cache-Control', 'private, max-age=3600');
+  res.json(DEFAULT_DECKS[kind].map((card, index) => ({ id: `builtin-${index}`, prompt: card.prompt, a: card.a, b: card.b || '' })));
+});
+
 router.get('/cards', async (req, res, next) => {
   try {
     const kind = String(req.query.kind || '');
@@ -66,7 +74,7 @@ router.post('/cards', async (req, res, next) => {
   try {
     const kind = String(req.body.kind || '');
     if (!KINDS.includes(kind)) return res.status(400).json({ error: 'Unknown game' });
-    const choices = kind === 'same' || kind === 'know';
+    const choices = modeOf(kind) === 'same' || modeOf(kind) === 'know';
     const prompt = String(req.body.prompt || '').trim().slice(0, 80);
     const a = String(req.body.a || '').trim().slice(0, choices ? 80 : 200);
     const b = choices ? String(req.body.b || '').trim().slice(0, 80) : '';

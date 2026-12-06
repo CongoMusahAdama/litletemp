@@ -7,7 +7,14 @@ import { useSession } from "@/context/SessionContext";
 import styles from "./GamesScreen.module.css";
 import VoicePlayer from "./VoicePlayer";
 
-type Kind = "same" | "know" | "turn" | "spicy" | "tod";
+type Kind = "same" | "know" | "turn" | "spicy" | "tod" | "wyr" | "nhie" | "tot" | "quiz" | "deep" | "future";
+
+// How each game plays (mirrors backend/lib/gameDecks.js).
+const MODES: Record<Kind, "same" | "know" | "written" | "tod"> = {
+  same: "same", know: "know", turn: "written", spicy: "written", tod: "tod",
+  wyr: "same", nhie: "same", tot: "same", quiz: "know", deep: "written", future: "written",
+};
+const modeOf = (kind: Kind) => MODES[kind] || "same";
 
 type Reply = { text: string; mediaUrl: string; mediaType: "image" | "video" | "audio" | "" };
 
@@ -41,15 +48,24 @@ type GameView = {
 
 type Card = { id: string; kind: Kind; prompt: string; a: string; b: string; mine: boolean };
 
-const GAMES: { id: Kind; title: string; line: string; tone: string; badge?: string }[] = [
-  { id: "same", title: "Same Page", line: "Pick together. See if you match.", tone: styles.toneSun },
-  { id: "know", title: "Know Me", line: "Guess what they would choose.", tone: styles.toneRose },
-  { id: "turn", title: "Our Turn", line: "Prompts you both answer, one card at a time.", tone: styles.toneLilac },
-  { id: "tod", title: "Truth or Dare", line: "Pick truth or dare. Answer with words, photos, videos or voice notes.", tone: styles.toneTod, badge: "📸 🎤" },
-  { id: "spicy", title: "After Dark", line: "Naughty truths and dares. Just for you two.", tone: styles.toneNight, badge: "18+ 🔥" },
-];
+type Group = "Quick & fun" | "How well do you know them?" | "Talk it out" | "Truth, dare & after dark";
 
-const isWritten = (kind: Kind) => kind === "turn" || kind === "spicy";
+const GAMES: { id: Kind; title: string; line: string; tone: string; group: Group; emoji: string; badge?: string }[] = [
+  { id: "wyr", emoji: "🤔", title: "Would You Rather", line: "Two choices, one pick each. Do you agree?", tone: styles.toneMint, group: "Quick & fun", badge: "New" },
+  { id: "tot", emoji: "⚡", title: "This or That", line: "Rapid-fire favourites. How alike are you?", tone: styles.toneSky, group: "Quick & fun", badge: "New" },
+  { id: "nhie", emoji: "🙊", title: "Never Have I Ever", line: "Confess together and see who has.", tone: styles.tonePeach, group: "Quick & fun", badge: "New" },
+  { id: "same", emoji: "💞", title: "Same Page", line: "Pick together. See if you match.", tone: styles.toneSun, group: "Quick & fun" },
+  { id: "know", emoji: "🧠", title: "Know Me", line: "Guess what they would choose.", tone: styles.toneRose, group: "How well do you know them?" },
+  { id: "quiz", emoji: "🏆", title: "Love Quiz", line: "Answer for yourself, guess for them. Keep score.", tone: styles.toneGold, group: "How well do you know them?", badge: "New" },
+  { id: "deep", emoji: "🌙", title: "Deep Talk", line: "Real questions that bring you closer.", tone: styles.toneIndigo, group: "Talk it out", badge: "New" },
+  { id: "future", emoji: "🏡", title: "Future Us", line: "Dream and plan your life together.", tone: styles.toneTeal, group: "Talk it out", badge: "New" },
+  { id: "turn", emoji: "💬", title: "Our Turn", line: "Prompts you both answer, one card at a time.", tone: styles.toneLilac, group: "Talk it out" },
+  { id: "tod", emoji: "🎲", title: "Truth or Dare", line: "Answer with words, photos, videos or voice notes.", tone: styles.toneTod, group: "Truth, dare & after dark", badge: "📸 🎤" },
+  { id: "spicy", emoji: "🔥", title: "After Dark", line: "Naughty truths and dares. Just for you two.", tone: styles.toneNight, group: "Truth, dare & after dark", badge: "18+" },
+];
+const GROUPS: Group[] = ["Quick & fun", "How well do you know them?", "Talk it out", "Truth, dare & after dark"];
+
+const isWritten = (kind: Kind) => modeOf(kind) === "written";
 
 export default function GamesScreen({ onBack }: { onBack: () => void }) {
   const { partner } = useSession();
@@ -76,7 +92,13 @@ export default function GamesScreen({ onBack }: { onBack: () => void }) {
       setView(state);
     });
     next.emit("game:sync");
+    // Backup for when live updates aren't connected: check for your partner's
+    // moves every few seconds while the games screen is open.
+    const poll = window.setInterval(() => {
+      if (!next.connected && document.visibilityState === "visible") next.emit("game:sync");
+    }, 3000);
     return () => {
+      window.clearInterval(poll);
       next.disconnect();
     };
   }, []);
@@ -115,19 +137,25 @@ export default function GamesScreen({ onBack }: { onBack: () => void }) {
       {!editing && !view && (
         <div className={styles.lobby}>
           <p className={styles.lead}>Open Play on both phones, then pick a game. You will see the same round. Tap ✏️ to add your own cards.</p>
-          {GAMES.map((item) => (
-            <div key={item.id} className={`${styles.gameCard} ${item.tone}`}>
-              <button type="button" className={styles.gamePlay} onClick={() => socket?.emit("game:start", item.id)}>
-                <span className={styles.gameTitle}>
-                  {item.title}
-                  {item.badge && <em className={styles.gameBadge}>{item.badge}</em>}
-                </span>
-                <span className={styles.gameLine}>{item.line}</span>
-              </button>
-              <button type="button" className={styles.gameEdit} onClick={() => setEditing(item.id)} aria-label={`Edit ${item.title} cards`}>
-                ✏️
-              </button>
-            </div>
+          {GROUPS.map((group) => (
+            <section key={group} className={styles.gameGroup}>
+              <h2 className={styles.groupTitle}>{group}</h2>
+              {GAMES.filter((item) => item.group === group).map((item) => (
+                <div key={item.id} className={`${styles.gameCard} ${item.tone}`}>
+                  <button type="button" className={styles.gamePlay} onClick={() => socket?.emit("game:start", item.id)}>
+                    <span className={styles.gameTitle}>
+                      <span className={styles.gameEmoji} aria-hidden="true">{item.emoji}</span>
+                      {item.title}
+                      {item.badge && <em className={styles.gameBadge}>{item.badge}</em>}
+                    </span>
+                    <span className={styles.gameLine}>{item.line}</span>
+                  </button>
+                  <button type="button" className={styles.gameEdit} onClick={() => setEditing(item.id)} aria-label={`Edit ${item.title} cards`}>
+                    ✏️
+                  </button>
+                </div>
+              ))}
+            </section>
           ))}
         </div>
       )}
@@ -142,14 +170,14 @@ export default function GamesScreen({ onBack }: { onBack: () => void }) {
           <h2 className={styles.prompt}>{view.prompt}</h2>
           {view.waitingPartner && <p className={styles.wait}>Waiting for {partnerName} to open Play.</p>}
 
-          {view.kind === "same" && (
+          {modeOf(view.kind) === "same" && (
             <div className={styles.choices}>
               <Choice label={view.a} selected={view.mine === "a" || (!view.iLocked && mine === "a")} disabled={view.iLocked} onClick={() => socket?.emit("game:move", { type: "pick", choice: "a" })} />
               <Choice label={view.b} selected={view.mine === "b" || (!view.iLocked && mine === "b")} disabled={view.iLocked} onClick={() => socket?.emit("game:move", { type: "pick", choice: "b" })} />
             </div>
           )}
 
-          {view.kind === "know" && !view.iLocked && (
+          {modeOf(view.kind) === "know" && !view.iLocked && (
             <>
               <p className={styles.section}>What you would pick</p>
               <div className={styles.choices}>
@@ -176,12 +204,12 @@ export default function GamesScreen({ onBack }: { onBack: () => void }) {
 
           {view.revealed && (
             <div className={styles.reveal}>
-              {view.kind === "same" && (
+              {modeOf(view.kind) === "same" && (
                 <p className={view.mine && view.mine === view.partnerPick ? styles.match : styles.apart}>
                   {view.mine && view.mine === view.partnerPick ? "You matched." : "You picked differently."}
                 </p>
               )}
-              {view.kind === "know" && (
+              {modeOf(view.kind) === "know" && (
                 <>
                   <p>{partnerName} picked {view.partnerPick === "b" ? view.b : view.a}.</p>
                   <p className={view.myGuess && view.myGuess === view.partnerPick ? styles.match : styles.apart}>
@@ -190,7 +218,7 @@ export default function GamesScreen({ onBack }: { onBack: () => void }) {
                 </>
               )}
               <p className={styles.score}>
-                {view.kind === "same" ? `${view.matches} matches` : `You ${view.myKnown} · ${partnerName} ${view.partnerKnown}`}
+                {modeOf(view.kind) === "same" ? `${view.matches} matches` : `You ${view.myKnown} · ${partnerName} ${view.partnerKnown}`}
               </p>
               <button type="button" className={styles.primary} onClick={() => socket?.emit("game:move", { type: "next" })}>
                 Next
@@ -250,8 +278,8 @@ export default function GamesScreen({ onBack }: { onBack: () => void }) {
       {!editing && view?.finished && (
         <div className={styles.play}>
           <h2 className={styles.prompt}>{view.kind === "spicy" ? "Well, that got hot. 🔥" : "That was a good round."}</h2>
-          {view.kind === "same" && <p className={styles.score}>{view.matches} matches out of {view.total}.</p>}
-          {view.kind === "know" && <p className={styles.score}>You knew {partnerName} {view.myKnown} times. They knew you {view.partnerKnown} times.</p>}
+          {modeOf(view.kind) === "same" && <p className={styles.score}>{view.matches} matches out of {view.total}.</p>}
+          {modeOf(view.kind) === "know" && <p className={styles.score}>You knew {partnerName} {view.myKnown} times. They knew you {view.partnerKnown} times.</p>}
           {(isWritten(view.kind) || view.kind === "tod") && <p className={styles.score}>You went through the whole deck.</p>}
           <button type="button" className={styles.primary} onClick={() => socket?.emit("game:start", view.kind)}>Play again</button>
           <button type="button" className={styles.quiet} onClick={() => socket?.emit("game:leave")}>Back to games</button>
@@ -276,11 +304,19 @@ function CardEditor({ kind }: { kind: Kind }) {
   const [b, setB] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
-  const choices = kind === "same" || kind === "know";
+  const choices = modeOf(kind) === "same" || modeOf(kind) === "know";
+
+  const [deck, setDeck] = useState<Omit<Card, "kind" | "mine">[] | null>(null);
+  const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
     api<Card[]>(`/api/games/cards?kind=${kind}`).then(setCards).catch(() => setCards([]));
+    api<Omit<Card, "kind" | "mine">[]>(`/api/games/deck?kind=${kind}`).then(setDeck).catch(() => setDeck([]));
   }, [kind]);
+
+  const label = (prompt: string) => (kind === "spicy" || kind === "tod" ? (prompt === "Dare" ? "😈 Dare" : "🔥 Truth") : prompt);
+  const DECK_PREVIEW = 8;
+  const shownDeck = deck ? (showAll ? deck : deck.slice(0, DECK_PREVIEW)) : [];
 
   const add = async () => {
     if (saving) return;
@@ -312,7 +348,7 @@ function CardEditor({ kind }: { kind: Kind }) {
   return (
     <div className={styles.lobby}>
       <p className={styles.lead}>
-        Cards you add here are played first. We fill the rest of each round automatically, so the game always works.
+        This game comes with {deck ? deck.length : "lots of"} ready-made cards. Add your own below and they get played first.
       </p>
 
       <div className={styles.editForm}>
@@ -355,12 +391,11 @@ function CardEditor({ kind }: { kind: Kind }) {
         </button>
       </div>
 
-      <p className={styles.section}>Your cards {cards ? `(${cards.length})` : ""}</p>
-      {cards?.length === 0 && <p className={styles.wait}>No cards yet. The built-in deck will be used.</p>}
+      {!!cards?.length && <p className={styles.section}>Your cards ({cards.length})</p>}
       {cards?.map((card) => (
         <div key={card.id} className={styles.cardRow}>
           <div className={styles.cardRowText}>
-            <strong>{kind === "spicy" || kind === "tod" ? (card.prompt === "Dare" ? "😈 Dare" : "🔥 Truth") : card.prompt}</strong>
+            <strong>{label(card.prompt)}</strong>
             <span>{choices ? `${card.a} · ${card.b}` : card.a}</span>
             <small>{card.mine ? "Added by you" : "Added by your partner"}</small>
           </div>
@@ -369,6 +404,30 @@ function CardEditor({ kind }: { kind: Kind }) {
           </button>
         </div>
       ))}
+
+      <p className={styles.section}>Ready-made cards {deck ? `(${deck.length})` : ""}</p>
+      {!deck && <p className={styles.wait}>Loading cards…</p>}
+      {shownDeck.map((card) => (
+        <div key={card.id} className={`${styles.cardRow} ${styles.cardRowBuiltin}`}>
+          <div className={styles.cardRowText}>
+            <strong>{label(card.prompt)}</strong>
+            {choices ? (
+              <span className={styles.choicePair}>
+                <em>{card.a}</em>
+                <i>or</i>
+                <em>{card.b}</em>
+              </span>
+            ) : (
+              <span>{card.a}</span>
+            )}
+          </div>
+        </div>
+      ))}
+      {deck && deck.length > DECK_PREVIEW && (
+        <button type="button" className={styles.showAll} onClick={() => setShowAll((open) => !open)}>
+          {showAll ? "Show fewer" : `Show all ${deck.length} cards`}
+        </button>
+      )}
     </div>
   );
 }

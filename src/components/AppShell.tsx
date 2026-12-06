@@ -63,6 +63,13 @@ export default function AppShell() {
     socket.on("connect", pull);
     socket.on("partner:updated", pull);
     socket.on("nudge", (payload: { name: string; emoji: string; at: number }) => setNudge(payload));
+    // A call can come in on any tab; the call screen lives in the chat, so open it.
+    // The caller keeps re-sending the ring, so the chat picks it up a moment later.
+    socket.on("call:signal", (payload: { kind?: string }) => {
+      if (payload?.kind !== "offer") return;
+      setActiveTab("chats");
+      setChatOpen(true);
+    });
     socket.on("partner:joined", (payload: { partner?: PublicUser }) => {
       if (payload?.partner) markJoined(payload.partner);
       pull();

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type InputHTMLAttributes } from "react";
 import Swal from "sweetalert2";
 import styles from "./LoginScreen.module.css";
 import { api, setToken } from "@/lib/api";
@@ -9,6 +9,37 @@ import { FaceCluster } from "./MoodFaces";
 
 interface Props {
   onLogin: () => void;
+}
+
+type PasswordFieldProps = InputHTMLAttributes<HTMLInputElement>;
+
+// Password input with a show/hide eye so people can check what they typed.
+function PasswordField(props: PasswordFieldProps) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <div className={styles.passWrap}>
+      <input {...props} type={visible ? "text" : "password"} className={`${styles.signInInput} ${styles.passInput}`} />
+      <button
+        type="button"
+        className={styles.passEye}
+        onClick={() => setVisible((v) => !v)}
+        aria-label={visible ? "Hide password" : "Show password"}
+      >
+        {visible ? (
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+            <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+            <line x1="1" y1="1" x2="23" y2="23" />
+          </svg>
+        ) : (
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+        )}
+      </button>
+    </div>
+  );
 }
 
 export default function LoginScreen({ onLogin }: Props) {
@@ -56,7 +87,20 @@ export default function LoginScreen({ onLogin }: Props) {
       onLogin();
     } catch (error) {
       const msg = error instanceof Error ? error.message : "";
-      Swal.fire({ title: "Sign in failed", text: msg || "Check your name and password", icon: "error", confirmButtonColor: "#1a1a1a" });
+      const result = await Swal.fire({
+        title: "Sign in failed",
+        text: msg || "Check your name and password",
+        icon: "error",
+        showCancelButton: true,
+        confirmButtonText: "Reset password",
+        cancelButtonText: "Try again",
+        confirmButtonColor: "#FF4081",
+        cancelButtonColor: "#1a1a1a",
+      });
+      if (result.isConfirmed) {
+        setLoginPassword("");
+        setStep("forgot");
+      }
     } finally {
       setLoading(false);
     }
@@ -227,10 +271,8 @@ export default function LoginScreen({ onLogin }: Props) {
                   onChange={e => setLoginUsername(e.target.value)}
                   autoFocus
                 />
-                <input
-                  type="password"
+                <PasswordField
                   id="input-login-password"
-                  className={styles.signInInput}
                   placeholder="Password"
                   aria-label="Password"
                   autoComplete="current-password"
@@ -253,8 +295,8 @@ export default function LoginScreen({ onLogin }: Props) {
                 {loading ? <div className={styles.spinnerLight} /> : (
                   <>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-                      <line x1="12" y1="5" x2="12" y2="19" />
                       <line x1="5" y1="12" x2="19" y2="12" />
+                      <polyline points="12 5 19 12 12 19" />
                     </svg>
                     Sign In
                   </>
@@ -299,18 +341,14 @@ export default function LoginScreen({ onLogin }: Props) {
                   value={resetPartner}
                   onChange={e => setResetPartner(e.target.value)}
                 />
-                <input
-                  type="password"
-                  className={styles.signInInput}
+                <PasswordField
                   placeholder="New password (4+ characters)"
                   aria-label="New password"
                   autoComplete="new-password"
                   value={newPassword}
                   onChange={e => setNewPassword(e.target.value)}
                 />
-                <input
-                  type="password"
-                  className={styles.signInInput}
+                <PasswordField
                   placeholder="Confirm new password"
                   aria-label="Confirm new password"
                   autoComplete="new-password"
