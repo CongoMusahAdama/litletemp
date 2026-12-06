@@ -531,3 +531,28 @@
   line-height: 1;
 }
 .bubbleLock small { font-size: 10px; font-weight: 800; color: var(--text-primary); margin-top: 2px; }
+
+/* ── App lock settings ── */
+.lockNote { margin: 0 0 4px; font-size: 13.5px; line-height: 1.45; color: var(--text-secondary); }
+.lockToggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.switch { position: relative; width: 48px; height: 28px; flex-shrink: 0; border-radius: 100px; background: var(--bg-input); transition: background 0.2s ease; }
+.switch i { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); transition: transform 0.2s ease; }
+.switchOn { background: #FF4081; }
+.switchOn i { transform: translateX(20px); }
+.lockOff { margin-top: 6px; height: 44px; border: 0; border-radius: 14px; background: transparent; color: #dc2626; font: inherit; font-weight: 700; cursor: pointer; }

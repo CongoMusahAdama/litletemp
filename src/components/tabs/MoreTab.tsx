@@ -9,6 +9,8 @@ import { useSession } from "@/context/SessionContext";
 import { useTheme } from "@/context/ThemeContext";
 import { applyBubble, BUBBLES } from "@/lib/bubbles";
 import { unlockDay } from "@/lib/rewards";
+import { biometricsAvailable, biometricsEnabled, disableBiometrics, enableBiometrics } from "@/lib/appLock";
+import { markUnlocked } from "../AppLock";
 import GamesScreen from "../GamesScreen";
 import FootballScreen from "../FootballScreen";
 
@@ -85,7 +87,7 @@ const menuItems = [
   },
   {
     id: "privacy",
-    label: "Privacy & PIN",
+    label: "App lock",
     sub: "Change your PIN",
     iconBg: "#D1FAE5",
     iconColor: "#10B981",
@@ -163,6 +165,46 @@ export default function MoreTab() {
   const [favourites, setFavourites] = useState<{ id: string; title: string; date: string }[]>([]);
   const [bucketItems, setBucketItems] = useState<{ id: string; title: string; completed: boolean }[]>([]);
   const [pin, setPin] = useState("");
+  const [bioOn, setBioOn] = useState(false);
+  const [bioOk, setBioOk] = useState(false);
+  useEffect(() => {
+    setBioOn(biometricsEnabled());
+    biometricsAvailable().then(setBioOk).catch(() => setBioOk(false));
+  }, []);
+  const toggleBio = async () => {
+    try {
+      if (bioOn) {
+        disableBiometrics();
+        setBioOn(false);
+      } else {
+        await enableBiometrics({ id: String(user?.id || ""), name: user?.name || "me" });
+        setBioOn(true);
+      }
+    } catch (error) {
+      Swal.fire({ title: "Face ID not set up", text: error instanceof Error ? error.message : "Try again", icon: "error" });
+    }
+  };
+  const turnOffLock = async () => {
+    const result = await Swal.fire({
+      title: "Turn off app lock?",
+      text: "Enter your password to confirm.",
+      input: "password",
+      inputPlaceholder: "Your password",
+      showCancelButton: true,
+      confirmButtonText: "Turn off",
+      confirmButtonColor: "#FF4081",
+    });
+    if (!result.isConfirmed || !result.value) return;
+    try {
+      await api("/api/me/pin", { method: "DELETE", body: JSON.stringify({ password: result.value }) });
+      disableBiometrics();
+      setBioOn(false);
+      await refresh();
+      setPanel(null);
+    } catch (error) {
+      Swal.fire({ title: "Could not turn it off", text: error instanceof Error ? error.message : "Try again", icon: "error" });
+    }
+  };
   const [passwordDraft, setPasswordDraft] = useState("");
   const [bucketDraft, setBucketDraft] = useState("");
   const [memoryDraft, setMemoryDraft] = useState("");
@@ -426,13 +468,36 @@ export default function MoreTab() {
           )}
           {panel === "privacy" && (
             <div className={styles.editForm}>
+              <p className={styles.lockNote}>
+                {user?.hasPin
+                  ? "🔒 App lock is on. The app asks for your PIN when it opens and after 30 seconds away."
+                  : "Set a PIN to lock the app. It asks for it when it opens and after 30 seconds away."}
+              </p>
+              {user?.hasPin && bioOk && (
+                <button type="button" className={styles.lockToggle} onClick={() => void toggleBio()} aria-pressed={bioOn}>
+                  <span>Unlock with Face ID / fingerprint</span>
+                  <span className={`${styles.switch} ${bioOn ? styles.switchOn : ""}`} aria-hidden="true"><i /></span>
+                </button>
+              )}
               <div className={styles.editField}>
-                <label>New PIN</label>
+                <label>{user?.hasPin ? "Change PIN" : "New PIN"}</label>
                 <input type="password" inputMode="numeric" maxLength={6} value={pin} placeholder="4 to 6 digits" onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} />
               </div>
-              <button className={styles.editProfileBtn} onClick={() => saveSetting({ pin }).then(() => { setPin(""); setPanel(null); }).catch((error) => Swal.fire({ title: "Could not save PIN", text: error instanceof Error ? error.message : "Try again", icon: "error" }))}>
+              <button
+                className={styles.editProfileBtn}
+                onClick={() => {
+                  // Setting a PIN shouldn't lock you out of the screen you're on.
+                  markUnlocked();
+                  saveSetting({ pin })
+                    .then(() => { setPin(""); setPanel(null); })
+                    .catch((error) => Swal.fire({ title: "Could not save PIN", text: error instanceof Error ? error.message : "Try again", icon: "error" }));
+                }}
+              >
                 Save PIN
               </button>
+              {user?.hasPin && (
+                <button type="button" className={styles.lockOff} onClick={() => void turnOffLock()}>Turn off app lock</button>
+              )}
             </div>
           )}
           {panel === "anniversary" && (
@@ -508,7 +573,7 @@ export default function MoreTab() {
     favourites: "Saved memories",
     notifications: user?.notifications === false ? "Off" : "All on",
     language: user?.language || "English",
-    privacy: user?.hasPin ? "PIN is on" : "Set a PIN",
+    privacy: user?.hasPin ? (bioOn ? "Locked · Face ID on" : "App lock on") : "Lock the app with a PIN",
     anniversary: stats.daysToGo == null ? "Set your date" : `${stats.daysToGo} days to go`,
     theme: theme === "dark" ? "Dark mode" : "Light mode",
     bubble: "Your message color",

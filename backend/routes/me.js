@@ -8,6 +8,7 @@ const User = require('../models/User');
 const { requireAuth, requireCouple } = require('../middleware/auth');
 const { presentCouple, daysUntil, presentMessage, bareUpload } = require('../lib/present');
 const { getIo } = require('../socket');
+const { rateLimit } = require('../lib/limit');
 
 const router = express.Router();
 
@@ -52,6 +53,7 @@ router.patch('/', async (req, res, next) => {
         return res.status(400).json({ error: 'PIN must be 4 to 6 digits' });
       }
       req.user.pinHash = await bcrypt.hash(digits, 10);
+      req.user.pinLength = digits.length;
     }
     await req.user.save();
     const io = getIo();
@@ -65,12 +67,30 @@ router.patch('/', async (req, res, next) => {
   }
 });
 
-router.post('/pin/verify', async (req, res, next) => {
+// App lock: check the PIN (limited tries, so it can't be guessed).
+router.post('/pin/verify', rateLimit({ windowMs: 15 * 60 * 1000, max: 10 }), async (req, res, next) => {
   try {
     if (!req.user.pinHash) return res.status(400).json({ error: 'No PIN is set' });
     const ok = await bcrypt.compare(String(req.body.pin || ''), req.user.pinHash);
     if (!ok) return res.status(400).json({ error: 'Incorrect PIN' });
     res.json({ ok: true });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Turn the app lock off. Needs your password, so someone holding your
+// unlocked phone can't just switch it off.
+router.delete('/pin', rateLimit({ windowMs: 15 * 60 * 1000, max: 10 }), async (req, res, next) => {
+  try {
+    const password = String(req.body?.password || '');
+    if (!req.user.passwordHash || !(await bcrypt.compare(password, req.user.passwordHash))) {
+      return res.status(400).json({ error: 'Password is incorrect' });
+    }
+    req.user.pinHash = undefined;
+    req.user.pinLength = undefined;
+    await req.user.save();
+    res.json({ user: req.user.toPublic() });
   } catch (error) {
     next(error);
   }

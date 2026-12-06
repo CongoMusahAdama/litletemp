@@ -6,6 +6,7 @@ const userSchema = new mongoose.Schema({
   username: { type: String, trim: true, sparse: true, unique: true, maxlength: 40 },
   accessId: { type: String, trim: true, sparse: true, unique: true, maxlength: 9 },
   pinHash: { type: String },
+  pinLength: { type: Number },
   passwordHash: { type: String },
   avatarUrl: { type: String },
   coupleId: { type: mongoose.Schema.Types.ObjectId, ref: 'Couple', index: true },
@@ -50,6 +51,7 @@ userSchema.methods.toPublic = function toPublic() {
       ? { id: this.favoriteTeam.id, name: this.favoriteTeam.name, logo: this.favoriteTeam.logo, league: this.favoriteTeam.league }
       : null,
     hasPin: Boolean(this.pinHash),
+    pinLength: this.pinHash ? (this.pinLength || 0) : 0,
     hasPassword: Boolean(this.passwordHash),
     mustChangePassword: Boolean(this.mustChangePassword),
   };

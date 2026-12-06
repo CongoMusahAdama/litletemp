@@ -17,6 +17,7 @@ import HomeBadge from "./HomeBadge";
 import { MoodPopup, PairingBoard, PasswordSetup } from "./CoupleOverlays";
 import HeartBurst from "./HeartBurst";
 import WhatsNew from "./WhatsNew";
+import AppLock from "./AppLock";
 
 export type Tab = "chats" | "journal" | "mood" | "more" | "action";
 
@@ -193,6 +194,7 @@ export default function AppShell() {
       {nudge && <HeartBurst key={nudge.at} name={nudge.name} emoji={nudge.emoji} onDone={clearNudge} />}
       {user?.hasPassword && !user.mustChangePassword && <WhatsNew />}
       {covered && <div className={styles.privacyCover}>Little Temptation</div>}
+      {user?.hasPin && <AppLock name={user.name} pinLength={user.pinLength} />}
     </div>
   );
 }

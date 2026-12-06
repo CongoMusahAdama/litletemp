@@ -15,6 +15,7 @@ export type PublicUser = {
   theme: "light" | "dark";
   bubbleColor?: string;
   hasPin: boolean;
+  pinLength?: number;
   hasPassword: boolean;
   mustChangePassword?: boolean;
   accessId?: string;
