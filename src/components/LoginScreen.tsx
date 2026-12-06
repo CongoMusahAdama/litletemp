@@ -108,7 +108,7 @@ export default function LoginScreen({ onLogin }: Props) {
 
   const handleForgot = async () => {
     if (loginUsername.trim().length < 2 || resetPartner.trim().length < 2) return;
-    if (newPassword.length < 4 || newPassword !== newPasswordConfirm) return;
+    if (newPassword.length < 6 || newPassword !== newPasswordConfirm) return;
     setLoading(true);
     try {
       const data = await api<{ token: string }>("/api/auth/forgot", {
@@ -129,7 +129,7 @@ export default function LoginScreen({ onLogin }: Props) {
   };
 
   const handleSetPassword = async () => {
-    if (newPassword.length < 4 || newPassword !== newPasswordConfirm) return;
+    if (newPassword.length < 6 || newPassword !== newPasswordConfirm) return;
     setLoading(true);
     try {
       const saved = await api<{ token?: string }>("/api/auth/set-password", {
@@ -342,7 +342,7 @@ export default function LoginScreen({ onLogin }: Props) {
                   onChange={e => setResetPartner(e.target.value)}
                 />
                 <PasswordField
-                  placeholder="New password (4+ characters)"
+                  placeholder="New password (6+ characters)"
                   aria-label="New password"
                   autoComplete="new-password"
                   value={newPassword}
@@ -365,7 +365,7 @@ export default function LoginScreen({ onLogin }: Props) {
               <button
                 className={styles.signInBtn}
                 onClick={handleForgot}
-                disabled={loginUsername.trim().length < 2 || resetPartner.trim().length < 2 || newPassword.length < 4 || newPassword !== newPasswordConfirm || loading}
+                disabled={loginUsername.trim().length < 2 || resetPartner.trim().length < 2 || newPassword.length < 6 || newPassword !== newPasswordConfirm || loading}
               >
                 {loading ? <div className={styles.spinnerLight} /> : "Reset & sign in"}
               </button>
@@ -390,7 +390,7 @@ export default function LoginScreen({ onLogin }: Props) {
                   type="password"
                   id="input-new-password"
                   className={styles.nameInput}
-                  placeholder="At least 4 characters"
+                  placeholder="At least 6 characters"
                   value={newPassword}
                   onChange={e => setNewPassword(e.target.value)}
                   autoFocus
@@ -416,7 +416,7 @@ export default function LoginScreen({ onLogin }: Props) {
               id="btn-set-password"
               className={styles.getStartedBtn}
               onClick={handleSetPassword}
-              disabled={newPassword.length < 4 || newPassword !== newPasswordConfirm || loading}
+              disabled={newPassword.length < 6 || newPassword !== newPasswordConfirm || loading}
             >
               {loading ? <div className={styles.spinner} /> : "Save Password & Enter"}
             </button>

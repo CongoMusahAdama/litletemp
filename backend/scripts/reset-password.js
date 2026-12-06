@@ -32,6 +32,7 @@ async function main() {
 
   user.passwordHash = await bcrypt.hash(password, 10);
   user.tokenVersion = (user.tokenVersion || 0) + 1; // signs out old sessions
+  user.mustChangePassword = true; // the app asks them to choose their own
   await user.save();
   console.log(`Password reset for ${user.name}. They can now sign in with name "${user.name}" and the new password.`);
 }

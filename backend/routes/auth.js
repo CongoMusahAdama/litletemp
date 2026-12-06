@@ -11,6 +11,25 @@ const { rateLimit } = require('../lib/limit');
 
 const router = express.Router();
 
+// Password rules for new passwords: 6+ characters, not your own name, not one
+// of the most common choices, and not a shared reset password. The shared one is
+// never written in code: set it (optionally) as SHARED_RESET_PASSWORD in Vercel.
+const COMMON_PASSWORDS = new Set(['123456', '1234567', '12345678', '123456789', '111111', '000000', 'password', 'qwerty', 'abc123', 'iloveyou', 'love123', 'password1', '654321', '123123']);
+function sharedResetPassword() {
+  return String(process.env.SHARED_RESET_PASSWORD || '').trim().toLowerCase();
+}
+function passwordProblem(password, user) {
+  if (password.length < 6) return 'Password must be at least 6 characters';
+  const lower = password.toLowerCase();
+  if (COMMON_PASSWORDS.has(lower) || (sharedResetPassword() && lower === sharedResetPassword())) {
+    return 'That password is too easy to guess. Choose a private one.';
+  }
+  if (user && (lower === String(user.name || '').toLowerCase() || lower === String(user.username || '').toLowerCase())) {
+    return 'Do not use your name as your password';
+  }
+  return '';
+}
+
 function cleanName(value) {
   return String(value || '').trim().slice(0, 40);
 }
@@ -235,6 +254,10 @@ router.post('/login', rateLimit({ windowMs: 15 * 60 * 1000, max: 20 }), async (r
     if (!user || !user.passwordHash) return res.status(401).json({ error: 'Name or password is incorrect' });
     const ok = await bcrypt.compare(password, user.passwordHash);
     if (!ok) return res.status(401).json({ error: 'Name or password is incorrect' });
+    if (sharedResetPassword() && password.toLowerCase() === sharedResetPassword() && !user.mustChangePassword) {
+      user.mustChangePassword = true;
+      await user.save();
+    }
     const couple = user.coupleId ? await Couple.findById(user.coupleId) : null;
     if (!couple) return res.status(403).json({ error: 'Account is not paired yet' });
     return welcome(res, user, couple);
@@ -252,9 +275,6 @@ router.post('/forgot', rateLimit({ windowMs: 15 * 60 * 1000, max: 8 }), async (r
     if (loginKey(loginName).length < 2 || loginKey(partnerName).length < 2) {
       return res.status(400).json({ error: "Enter your name and your partner's name" });
     }
-    if (password.length < 4) {
-      return res.status(400).json({ error: 'Password must be at least 4 characters' });
-    }
     const user = await findByLoginName(loginName);
     const couple = user?.coupleId ? await Couple.findById(user.coupleId) : null;
     const partnerId = couple ? otherPartnerId(couple, user._id) : '';
@@ -263,8 +283,11 @@ router.post('/forgot', rateLimit({ windowMs: 15 * 60 * 1000, max: 8 }), async (r
     if (!user || !couple || !matches) {
       return res.status(401).json({ error: "Those names don't match a pair. Check the spelling and try again." });
     }
+    const problem = passwordProblem(password, user);
+    if (problem) return res.status(400).json({ error: problem });
     user.passwordHash = await bcrypt.hash(password, 10);
     user.tokenVersion = (user.tokenVersion || 0) + 1;
+    user.mustChangePassword = false;
     await user.save();
     return welcome(res, user, couple);
   } catch (error) {
@@ -276,11 +299,11 @@ router.post('/forgot', rateLimit({ windowMs: 15 * 60 * 1000, max: 8 }), async (r
 router.post('/set-password', requireAuth, async (req, res, next) => {
   try {
     const password = String(req.body.password || '').trim();
-    if (password.length < 4) {
-      return res.status(400).json({ error: 'Password must be at least 4 characters' });
-    }
+    const problem = passwordProblem(password, req.user);
+    if (problem) return res.status(400).json({ error: problem });
     const hash = await bcrypt.hash(password, 10);
     req.user.passwordHash = hash;
+    req.user.mustChangePassword = false;
     req.user.tokenVersion = (req.user.tokenVersion || 0) + 1;
     await req.user.save();
     res.json({ ok: true, token: signToken(req.user), user: req.user.toPublic() });

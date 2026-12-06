@@ -104,7 +104,7 @@ export function PairingBoard() {
   );
 }
 
-export function PasswordSetup() {
+export function PasswordSetup({ reason }: { reason?: "reset" } = {}) {
   const { user, refresh } = useSession();
   const [password, setPassword] = useState("");
   const [again, setAgain] = useState("");
@@ -112,7 +112,7 @@ export function PasswordSetup() {
   const [saving, setSaving] = useState(false);
 
   const save = async () => {
-    if (password.length < 4 || password !== again) return;
+    if (password.length < 6 || password !== again) return;
     setSaving(true);
     setError("");
     try {
@@ -128,14 +128,16 @@ export function PasswordSetup() {
 
   return (
     <div className={styles.gate}>
-      <p className={styles.kicker}>You are paired</p>
-      <h1 className={styles.title}>Choose your password</h1>
+      <p className={styles.kicker}>{reason === "reset" ? "🔒 Keep your chats private" : "You are paired"}</p>
+      <h1 className={styles.title}>{reason === "reset" ? "Choose your own password" : "Choose your password"}</h1>
       <p className={styles.lead}>
-        Next time, sign in with your name <strong>{user?.name}</strong> and this password. You will not pair again.
+        {reason === "reset"
+          ? <>You signed in with a temporary password that others know. Pick a private one only you know. Next time, sign in with your name <strong>{user?.name}</strong> and your new password.</>
+          : <>Next time, sign in with your name <strong>{user?.name}</strong> and this password. You will not pair again.</>}
       </p>
       <label className={styles.field}>
         New password
-        <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 4 characters" autoFocus />
+        <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 6 characters" autoFocus />
       </label>
       <label className={styles.field}>
         Confirm password
@@ -143,7 +145,7 @@ export function PasswordSetup() {
       </label>
       {password && again && password !== again && <p className={styles.error}>Passwords do not match</p>}
       {error && <p className={styles.error}>{error}</p>}
-      <button type="button" className={styles.primary} onClick={save} disabled={password.length < 4 || password !== again || saving}>
+      <button type="button" className={styles.primary} onClick={save} disabled={password.length < 6 || password !== again || saving}>
         {saving ? "Saving..." : "Save password"}
       </button>
     </div>

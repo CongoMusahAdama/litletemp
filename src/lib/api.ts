@@ -16,6 +16,7 @@ export type PublicUser = {
   bubbleColor?: string;
   hasPin: boolean;
   hasPassword: boolean;
+  mustChangePassword?: boolean;
   accessId?: string;
   favoriteTeam?: { id: string; name: string; logo: string; league: string } | null;
 };

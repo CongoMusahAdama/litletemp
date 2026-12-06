@@ -188,9 +188,10 @@ export default function AppShell() {
       <HomeBadge />
       {couple?.status === "pending" && couple.gatePassword && !partner && <PairingBoard />}
       {(couple?.status === "active" || partner) && user && !user.hasPassword && <PasswordSetup />}
-      {couple?.status === "active" && user?.hasPassword && <MoodPopup />}
+      {user?.hasPassword && user.mustChangePassword && <PasswordSetup reason="reset" />}
+      {couple?.status === "active" && user?.hasPassword && !user.mustChangePassword && <MoodPopup />}
       {nudge && <HeartBurst key={nudge.at} name={nudge.name} emoji={nudge.emoji} onDone={clearNudge} />}
-      {user?.hasPassword && <WhatsNew />}
+      {user?.hasPassword && !user.mustChangePassword && <WhatsNew />}
       {covered && <div className={styles.privacyCover}>Little Temptation</div>}
     </div>
   );

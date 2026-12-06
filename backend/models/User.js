@@ -30,6 +30,8 @@ const userSchema = new mongoose.Schema({
   // Backup typing signal when live updates (Ably) are off.
   typingUntil: { type: Date },
   tokenVersion: { type: Number, default: 0 },
+  // Set after an admin/shared reset: the app asks for a new, private password.
+  mustChangePassword: { type: Boolean, default: false },
 }, { timestamps: true });
 
 userSchema.methods.toPublic = function toPublic() {
@@ -49,6 +51,7 @@ userSchema.methods.toPublic = function toPublic() {
       : null,
     hasPin: Boolean(this.pinHash),
     hasPassword: Boolean(this.passwordHash),
+    mustChangePassword: Boolean(this.mustChangePassword),
   };
 };
 
