@@ -52,6 +52,13 @@ const T = m.model('ZzAdapterCheck', S, 'zz_adapter_check');
   assert((await T.findOneAndDelete({ name: 'New' })).name === 'New', 'findOneAndDelete');
   assert((await T.deleteOne({ name: 'Kofi' })).deletedCount === 1, 'deleteOne');
   assert((await T.deleteMany({ coupleId: c })).deletedCount === 1, 'deleteMany');
+  // new Model(data): defaults right away, then save (used by bets).
+  const fresh = new T({ coupleId: c, name: 'Fresh' });
+  assert(Array.isArray(fresh.items) && fresh.n === 0 && fresh._id.length === 24, 'new Model defaults');
+  fresh.items.push({ text: 'pick' });
+  await fresh.save();
+  assert((await T.findById(fresh._id)).items[0].text === 'pick', 'new Model save');
+  await T.deleteOne({ _id: fresh._id });
   await query('DROP TABLE zz_adapter_check');
   console.log('ALL ADAPTER CHECKS PASSED (test table removed)');
 })().catch(async (error) => {

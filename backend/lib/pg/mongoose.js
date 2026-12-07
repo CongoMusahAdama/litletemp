@@ -418,6 +418,8 @@ function model(name, schema, collection) {
     Object.assign(this, data);
     if (!this._id) this._id = newId();
     this._id = String(this._id);
+    // A new record gets its defaults straight away (e.g. empty lists), as in Mongoose.
+    if (isNew) applyDefaults(this, schema.tree);
   }
   Doc.isModelDoc = true;
   Object.assign(Doc.prototype, schema.methods);
@@ -605,7 +607,9 @@ function model(name, schema, collection) {
     return body;
   }
 
-  const Model = {
+  // "new Model(data)" builds an unsaved record, as in Mongoose; the queries
+  // below are static methods on the same constructor.
+  const Model = Object.assign(Doc, {
     modelName: name,
     collection: { name: table },
     schema,
@@ -681,7 +685,7 @@ function model(name, schema, collection) {
       const result = await query(`DELETE FROM ${qi(table)} WHERE ${buildWhere(filter, Model, sql)}`, sql.params);
       return { deletedCount: result.rowCount, acknowledged: true };
     },
-  };
+  });
   Object.assign(Model, schema.statics);
   models[name] = Model;
   return Model;
