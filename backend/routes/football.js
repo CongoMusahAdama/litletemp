@@ -2,7 +2,7 @@ const express = require('express');
 const Bet = require('../models/Bet');
 const User = require('../models/User');
 const { requireAuth, requireCouple } = require('../middleware/auth');
-const { getMatches, getTeams, getLineups } = require('../lib/football');
+const { getMatches, getTeams, getLineups, getTables } = require('../lib/football');
 const { settleDueBets } = require('../lib/bets');
 const { deliver, iconFor } = require('../lib/push');
 const { getIo } = require('../socket');
@@ -60,6 +60,15 @@ router.get('/teams', async (req, res, next) => {
 router.get('/matches', async (req, res, next) => {
   try {
     res.json(await getMatches());
+  } catch (error) {
+    next(error);
+  }
+});
+
+// League tables for every competition.
+router.get('/tables', async (req, res, next) => {
+  try {
+    res.json(await getTables());
   } catch (error) {
     next(error);
   }

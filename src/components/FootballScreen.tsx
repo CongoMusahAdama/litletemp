@@ -61,7 +61,7 @@ export default function FootballScreen({ onBack }: { onBack: () => void }) {
   const partnerName = shownName(partner, "Your partner");
   const [matches, setMatches] = useState<Match[] | null>(null);
   const [bets, setBets] = useState<Bet[]>([]);
-  const [tab, setTab] = useState<"matches" | "bets">("matches");
+  const [tab, setTab] = useState<"matches" | "table" | "bets">("matches");
   const [filter, setFilter] = useState("all");
   const [betting, setBetting] = useState<Match | null>(null);
   const [lineupFor, setLineupFor] = useState<Match | null>(null);
@@ -168,6 +168,7 @@ export default function FootballScreen({ onBack }: { onBack: () => void }) {
 
       <div className={styles.tabs}>
         <button type="button" className={tab === "matches" ? styles.tabOn : ""} onClick={() => setTab("matches")}>Matches</button>
+        <button type="button" className={tab === "table" ? styles.tabOn : ""} onClick={() => setTab("table")}>Tables</button>
         <button type="button" className={tab === "bets" ? styles.tabOn : ""} onClick={() => setTab("bets")}>
           Our bets{needsMe > 0 && <em className={styles.badge}>{needsMe}</em>}
         </button>
@@ -212,6 +213,8 @@ export default function FootballScreen({ onBack }: { onBack: () => void }) {
             ))}
           </>
         )}
+
+        {tab === "table" && <LeagueTables myTeamId={myTeam?.id} theirTeamId={theirTeam?.id} partnerName={partnerName} />}
 
         {tab === "bets" && (
           <>
@@ -772,5 +775,100 @@ function LineupsSheet({ match, onClose }: { match: Match; onClose: () => void })
         )}
       </div>
     </div>
+  );
+}
+
+
+type TableRow = {
+  rank: number;
+  team: { id: string; name: string; short: string; logo: string };
+  played: number; won: number; drawn: number; lost: number;
+  goalsFor: number; goalsAgainst: number; goalDiff: number; points: number;
+  zone: { color: string; label: string } | null;
+};
+type LeagueTable = { league: string; leagueName: string; leagueLogo: string; stage: string; rows: TableRow[] };
+
+// Live league tables for every competition, with your and your partner's teams highlighted.
+function LeagueTables({ myTeamId, theirTeamId, partnerName }: { myTeamId?: string; theirTeamId?: string; partnerName: string }) {
+  const [tables, setTables] = useState<LeagueTable[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [league, setLeague] = useState("");
+
+  useEffect(() => {
+    let alive = true;
+    const load = () => api<LeagueTable[]>("/api/football/tables")
+      .then((data) => {
+        if (!alive) return;
+        setTables(data);
+        setFailed(false);
+        // Start on the league your team plays in.
+        setLeague((current) => current || data.find((t) => t.rows.some((r) => r.team.id === myTeamId))?.league || data[0]?.league || "");
+      })
+      .catch(() => { if (alive) setFailed(true); });
+    void load();
+    // Tables move during live matches.
+    const timer = window.setInterval(load, 2 * 60 * 1000);
+    return () => { alive = false; window.clearInterval(timer); };
+  }, [myTeamId]);
+
+  if (failed && !tables) return <p className={styles.note}>Could not load the tables. Check your connection.</p>;
+  if (!tables) return <div className={styles.skeletons}>{[0, 1, 2].map((i) => <div key={i} className={styles.skeleton} />)}</div>;
+
+  const table = tables.find((t) => t.league === league) || tables[0];
+  const zones = [...new Map(table.rows.filter((r) => r.zone?.label).map((r) => [r.zone!.label, r.zone!.color])).entries()];
+
+  return (
+    <>
+      <div className={styles.filters}>
+        {tables.map((item) => (
+          <button key={item.league} type="button" className={item.league === table.league ? styles.filterOn : ""} onClick={() => setLeague(item.league)}>
+            {item.leagueLogo && <img src={item.leagueLogo} alt="" width={16} height={16} />}
+            {item.leagueName}
+          </button>
+        ))}
+      </div>
+      {table.stage && <p className={styles.tableStage}>{table.stage}</p>}
+      {!table.rows.length ? (
+        <p className={styles.note}>No table yet for {table.leagueName}.</p>
+      ) : (
+        <div className={styles.table}>
+          <div className={`${styles.tRow} ${styles.tHead}`}>
+            <span className={styles.tPos}>#</span>
+            <span className={styles.tTeam}>Team</span>
+            <span>P</span><span>W</span><span>D</span><span>L</span>
+            <span className={styles.tGd}>GD</span>
+            <span className={styles.tPts}>Pts</span>
+          </div>
+          {table.rows.map((row) => {
+            const mine = row.team.id && row.team.id === myTeamId;
+            const theirs = row.team.id && row.team.id === theirTeamId;
+            return (
+              <div key={row.team.id || row.team.name} className={`${styles.tRow} ${mine || theirs ? styles.tOurs : ""}`}>
+                <span className={styles.tPos}>
+                  <i className={styles.tZone} style={{ background: row.zone?.color || "transparent" }} aria-hidden="true" />
+                  {row.rank}
+                </span>
+                <span className={styles.tTeam}>
+                  <Crest src={row.team.logo} name={row.team.name} size={20} />
+                  <b>{row.team.short || row.team.name}</b>
+                  {mine && <em className={styles.tagMine}>You</em>}
+                  {theirs && <em className={styles.tagTheirs}>{partnerName}</em>}
+                </span>
+                <span>{row.played}</span><span>{row.won}</span><span>{row.drawn}</span><span>{row.lost}</span>
+                <span className={styles.tGd}>{row.goalDiff > 0 ? `+${row.goalDiff}` : row.goalDiff}</span>
+                <span className={styles.tPts}>{row.points}</span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {zones.length > 0 && (
+        <ul className={styles.tLegend}>
+          {zones.map(([label, color]) => (
+            <li key={label}><i style={{ background: color }} />{label}</li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }

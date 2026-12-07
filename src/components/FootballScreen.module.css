@@ -941,3 +941,31 @@ button.fan { cursor: pointer; }
 .ppGoal { position: absolute; bottom: -6px; right: -8px; font-size: 11px; font-weight: 800; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
 .benchCard { display: inline-block; width: 7px; height: 10px; margin-left: 6px; border-radius: 2px; background: #facc15; vertical-align: middle; }
 .benchGoal { font-style: normal; margin-left: 6px; font-size: 12px; }
+
+/* ── League tables ── */
+.tableStage { margin: 2px 4px 8px; font-size: 12px; font-weight: 700; color: var(--text-secondary); }
+.table { border-radius: 18px; overflow: hidden; background: var(--bg-card); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05); }
+.tRow {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 24px 24px 24px 24px 34px 34px;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 10px 8px 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--text-primary);
+}
+.tRow + .tRow { border-top: 1px solid var(--border); }
+.tHead { padding-top: 10px; padding-bottom: 10px; font-size: 11px; font-weight: 800; color: var(--text-secondary); text-transform: uppercase; }
+.tPos { position: relative; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+.tZone { position: absolute; left: 0; top: -8px; bottom: -8px; width: 4px; border-radius: 0 3px 3px 0; }
+.tTeam { display: flex; align-items: center; gap: 8px; min-width: 0; text-align: left; }
+.tTeam b { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tTeam em { flex-shrink: 0; }
+.tGd { color: var(--text-secondary); }
+.tPts { font-weight: 800; }
+.tOurs { background: var(--pink-tint); }
+.tLegend { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 12px 4px 4px; padding: 0; font-size: 12px; color: var(--text-secondary); }
+.tLegend li { display: flex; align-items: center; gap: 6px; }
+.tLegend i { width: 10px; height: 10px; border-radius: 3px; }

@@ -189,4 +189,35 @@ async function getLineups(league, matchId) {
   });
 }
 
-module.exports = { LEAGUES, getMatches, findMatch, getTeams, getLineups };
+/** League tables (standings) for every competition, refreshed every couple of minutes. */
+async function getTables() {
+  const stat = (entry, name) => {
+    const found = (entry.stats || []).find((item) => item.name === name);
+    return found ? Number(found.value ?? found.displayValue) || 0 : 0;
+  };
+  return Promise.all(Object.keys(LEAGUES).map((league) => cached(`table:${league}`, 2 * 60 * 1000, async () => {
+    const data = await getJson(`https://site.api.espn.com/apis/v2/sports/soccer/${league}/standings`);
+    const group = (data.children || [])[0] || {};
+    const rows = (group.standings?.entries || []).map((entry) => ({
+      rank: stat(entry, 'rank'),
+      team: {
+        id: String(entry.team?.id || ''),
+        name: entry.team?.displayName || '',
+        short: entry.team?.shortDisplayName || entry.team?.abbreviation || '',
+        logo: smallLogo(entry.team?.logos?.[0]?.href, 64),
+      },
+      played: stat(entry, 'gamesPlayed'),
+      won: stat(entry, 'wins'),
+      drawn: stat(entry, 'ties'),
+      lost: stat(entry, 'losses'),
+      goalsFor: stat(entry, 'pointsFor'),
+      goalsAgainst: stat(entry, 'pointsAgainst'),
+      goalDiff: stat(entry, 'pointDifferential'),
+      points: stat(entry, 'points'),
+      zone: entry.note ? { color: entry.note.color || '', label: entry.note.description || '' } : null,
+    })).sort((a, b) => a.rank - b.rank);
+    return { league, ...leagueInfo(league), stage: group.name || '', rows };
+  }).catch(() => ({ league, ...leagueInfo(league), stage: '', rows: [] }))));
+}
+
+module.exports = { LEAGUES, getMatches, findMatch, getTeams, getLineups, getTables };
